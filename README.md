@@ -2,9 +2,9 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 5 — models benchmarked.** Baselines (Random Forest, XGBoost) and
-> recurrent networks (LSTM, GRU) are trained on leakage-free engine-grouped splits.
-> Uncertainty, monitoring, retraining, API, and dashboard follow in later milestones.
+> Status: **Stage 6 — uncertainty quantified.** Split conformal intervals at 90%/95%
+> and deep-ensemble dispersion are evaluated on held-out engines. Drift monitoring,
+> retraining, API, and dashboard follow in later milestones.
 
 ## Abstract
 

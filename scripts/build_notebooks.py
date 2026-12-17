@@ -230,6 +230,69 @@ offers a better accuracy/inference-cost trade-off than a large Random Forest her
     return nb
 
 
+def build_uncertainty_notebook() -> nbf.NotebookNode:
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        markdown(
+            """
+# 04 — Conformal uncertainty
+
+Split conformal intervals are calibrated on engines disjoint from training and test.
+Coverage is marginal and assumes exchangeability; it is not a guarantee under drift.
+"""
+        ),
+        code(
+            """
+from pathlib import Path
+import sys, json
+sys.path.insert(0, str(Path.cwd() / "src"))
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import display
+
+from industrialguard.config import load_config, PROJECT_ROOT
+"""
+        ),
+        code(
+            """
+config = load_config("data")
+SUBSET = config.get_nested("dataset.primary_subset")
+experiment_dir = PROJECT_ROOT / "artifacts" / "experiments"
+conformal = json.loads((experiment_dir / f"{SUBSET}_conformal.json").read_text(encoding="utf-8"))
+
+rows = []
+for key, payload in conformal["results"].items():
+    rows.append({"coverage": key, **payload["test"]})
+display(pd.DataFrame(rows).set_index("coverage").round(3))
+"""
+        ),
+        code(
+            """
+intervals = pd.read_csv(experiment_dir / f"{SUBSET}_conformal_intervals.csv")
+display(intervals.head(10).round(2))
+condition = pd.read_csv(experiment_dir / f"{SUBSET}_coverage_by_condition_0.90.csv")
+display(condition.round(3))
+"""
+        ),
+        code(
+            """
+figures = PROJECT_ROOT / "reports" / "figures"
+display(plt.imread(figures / f"{SUBSET.lower()}_conformal_intervals.png"))
+display(plt.imread(figures / f"{SUBSET.lower()}_conformal_coverage.png"))
+"""
+        ),
+        markdown(
+            """
+Ensemble dispersion is reported separately as a heuristic; it does not provide a
+coverage guarantee. Compare it with conformal width only as a diagnostic, not as an
+equivalent uncertainty measure.
+"""
+        ),
+    ]
+    return nb
+
+
 def write_notebook(name: str, notebook: nbf.NotebookNode) -> Path:
     target = PROJECT_ROOT / "notebooks" / name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -245,6 +308,7 @@ def main() -> None:
         ("01_exploratory_analysis.ipynb", build_eda_notebook()),
         ("02_preprocessing.ipynb", build_preprocessing_notebook()),
         ("03_baseline_models.ipynb", build_baseline_notebook()),
+        ("04_uncertainty.ipynb", build_uncertainty_notebook()),
     ]
     for name, notebook in targets:
         path = write_notebook(name, notebook)

@@ -1,0 +1,26 @@
+{
+  "subset": "FD001",
+  "base_model": "lstm",
+  "n_members": 3,
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "created_at": "2026-12-17T11:32:28+00:00",
+  "test_metrics": {
+    "mae": 10.698540210723877,
+    "rmse": 14.359393715357541,
+    "nasa_score": 4.7097342547648395,
+    "bias": 2.071270618438721,
+    "r2": 0.8716007467162454,
+    "n": 100
+  },
+  "mean_test_dispersion": 4.725063323974609,
+  "note": "Ensemble dispersion is a heuristic, not a calibrated coverage guarantee.",
+  "comparison_to_conformal": {
+    "mean_ensemble_dispersion": 4.725063323974609,
+    "mean_conformal_width_90": 55.82481482863426,
+    "interpretation": "Dispersion is heuristic; conformal width has calibration semantics."
+  }
+}

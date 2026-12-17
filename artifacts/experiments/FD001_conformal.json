@@ -1,0 +1,94 @@
+{
+  "subset": "FD001",
+  "base_model": "xgboost",
+  "created_at": "2026-12-17T11:31:29+00:00",
+  "calibration_split": "engine-grouped, disjoint from training and test",
+  "test_split": "official C-MAPSS test engines",
+  "results": {
+    "0.90": {
+      "calibration": {
+        "method": "split_conformal_absolute_residual",
+        "coverage": 0.9,
+        "alpha": 0.09999999999999998,
+        "quantile": 29.281158447265625,
+        "n_calibration": 2388,
+        "clip_lower_at_zero": true,
+        "finite_sample_correction": "ceil((n+1)*(1-alpha)) order statistic"
+      },
+      "test": {
+        "nominal_coverage": 0.9,
+        "empirical_coverage": 0.97,
+        "mean_interval_width": 55.82481482863426,
+        "median_interval_width": 58.56231689453125,
+        "min_interval_width": 31.26068150997162,
+        "max_interval_width": 58.56231689453125,
+        "n_test_engines": 100
+      },
+      "by_condition": [
+        {
+          "group": "q1",
+          "n": 33,
+          "coverage": 0.9393939393939394,
+          "mean_width": 54.62135037508878
+        },
+        {
+          "group": "q2",
+          "n": 33,
+          "coverage": 1.0,
+          "mean_width": 54.97310012398344
+        },
+        {
+          "group": "q3",
+          "n": 34,
+          "coverage": 0.9705882352941176,
+          "mean_width": 57.81954754100126
+        }
+      ]
+    },
+    "0.95": {
+      "calibration": {
+        "method": "split_conformal_absolute_residual",
+        "coverage": 0.95,
+        "alpha": 0.050000000000000044,
+        "quantile": 35.33208465576172,
+        "n_calibration": 2388,
+        "clip_lower_at_zero": true,
+        "finite_sample_correction": "ceil((n+1)*(1-alpha)) order statistic"
+      },
+      "test": {
+        "nominal_coverage": 0.95,
+        "empirical_coverage": 0.98,
+        "mean_interval_width": 66.56793208479881,
+        "median_interval_width": 70.66416931152344,
+        "min_interval_width": 37.31160771846771,
+        "max_interval_width": 70.66416931152344,
+        "n_test_engines": 100
+      },
+      "by_condition": [
+        {
+          "group": "q1",
+          "n": 33,
+          "coverage": 0.9393939393939394,
+          "mean_width": 64.80616031993519
+        },
+        {
+          "group": "q2",
+          "n": 33,
+          "coverage": 1.0,
+          "mean_width": 65.4246999386585
+        },
+        {
+          "group": "q3",
+          "n": 34,
+          "coverage": 1.0,
+          "mean_width": 69.38749470430263
+        }
+      ]
+    }
+  },
+  "assumptions": [
+    "Calibration and test residuals are exchangeable for marginal coverage.",
+    "Coverage is marginal, not conditional on engine or operating condition.",
+    "No coverage guarantee is claimed under arbitrary distribution shift."
+  ]
+}

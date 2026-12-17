@@ -1,0 +1,36 @@
+{
+  "model": "xgboost",
+  "subset": "FD001",
+  "created_at": "2026-12-17T11:17:40+00:00",
+  "history": {
+    "n_training_samples": 12071,
+    "n_flattened_features": 540,
+    "best_iteration": 597
+  },
+  "validation_metrics": {
+    "mae": 11.240430712171609,
+    "rmse": 15.393319921619463,
+    "nasa_score": 5.806786257334088,
+    "bias": 3.5359438140956287,
+    "r2": 0.8617747437009257,
+    "n": 3272
+  },
+  "test_metrics": {
+    "mae": 10.64665728211403,
+    "rmse": 13.50132467926237,
+    "nasa_score": 3.0238273553654342,
+    "bias": 3.4979740846157075,
+    "r2": 0.8864876659532253,
+    "n": 100
+  },
+  "residuals": {
+    "mean_error": 3.4979740846157075,
+    "std_error": 13.04031998833679,
+    "p05": -15.472460174560547,
+    "p50": 1.874526023864746,
+    "p95": 22.50944938659668,
+    "late_fraction": 0.43
+  },
+  "model_path": "C:\\Users\\21624\\Desktop\\IndustrialGuard-AI\\models\\FD001_xgboost.joblib",
+  "n_test_engines": 100
+}

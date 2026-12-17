@@ -94,5 +94,14 @@ tmp/
 Thumbs.db
 desktop.ini
 
+# ---- Generated figures: keep a small selected set for documentation ----
+reports/figures/*.png
+!reports/figures/eda_fd001_*.png
+!reports/figures/fd001_baseline_comparison.png
+!reports/figures/fd001_deep_comparison.png
+!reports/figures/fd001_conformal_*.png
+!reports/figures/fd001_drift_*.png
+!reports/figures/fd001_retraining_*.png
+
 # ---- Docker local overrides ----
 docker-compose.override.yml

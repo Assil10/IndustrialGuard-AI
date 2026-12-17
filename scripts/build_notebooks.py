@@ -163,6 +163,71 @@ recorded in each split's metadata CSV.
     return nb
 
 
+def build_baseline_notebook() -> nbf.NotebookNode:
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        markdown(
+            """
+# 03 — Baseline RUL models
+
+Loads persisted Random Forest and XGBoost evaluation artifacts. Metrics are computed on
+official test engines (one final-cycle window per engine) with capped RUL labels.
+"""
+        ),
+        code(
+            """
+from pathlib import Path
+import sys, json
+sys.path.insert(0, str(Path.cwd() / "src"))
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import display
+
+from industrialguard.config import load_config, PROJECT_ROOT
+"""
+        ),
+        code(
+            """
+config = load_config("data")
+SUBSET = config.get_nested("dataset.primary_subset")
+comparison_path = PROJECT_ROOT / "artifacts" / "experiments" / f"{SUBSET}_baseline_comparison.json"
+comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
+
+rows = []
+for name, record in comparison["models"].items():
+    rows.append({"model": name, **record["test_metrics"]})
+display(pd.DataFrame(rows).set_index("model").round(3))
+"""
+        ),
+        code(
+            """
+for name in comparison["models"]:
+    per_engine = pd.read_csv(
+        PROJECT_ROOT / "artifacts" / "experiments" / f"{SUBSET}_{name}_per_engine.csv"
+    )
+    print(name, "worst engines by MAE:")
+    display(per_engine.sort_values("mae", ascending=False).head(5).round(3))
+"""
+        ),
+        code(
+            """
+fig_path = PROJECT_ROOT / "reports" / "figures" / f"{SUBSET.lower()}_baseline_comparison.png"
+print(fig_path.relative_to(PROJECT_ROOT))
+display(plt.imread(fig_path))
+"""
+        ),
+        markdown(
+            """
+Do not select a model from a single metric. Compare MAE, RMSE, the asymmetric NASA
+score, bias, and the error distribution together. Early-stopped XGBoost typically
+offers a better accuracy/inference-cost trade-off than a large Random Forest here.
+"""
+        ),
+    ]
+    return nb
+
+
 def write_notebook(name: str, notebook: nbf.NotebookNode) -> Path:
     target = PROJECT_ROOT / "notebooks" / name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -177,6 +242,7 @@ def main() -> None:
     targets = [
         ("01_exploratory_analysis.ipynb", build_eda_notebook()),
         ("02_preprocessing.ipynb", build_preprocessing_notebook()),
+        ("03_baseline_models.ipynb", build_baseline_notebook()),
     ]
     for name, notebook in targets:
         path = write_notebook(name, notebook)

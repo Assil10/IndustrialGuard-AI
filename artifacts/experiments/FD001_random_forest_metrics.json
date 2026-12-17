@@ -1,0 +1,36 @@
+{
+  "model": "random_forest",
+  "subset": "FD001",
+  "created_at": "2026-12-17T11:17:12+00:00",
+  "history": {
+    "n_training_samples": 12071,
+    "n_flattened_features": 540,
+    "best_iteration": null
+  },
+  "validation_metrics": {
+    "mae": 13.009898792050578,
+    "rmse": 17.732518890266117,
+    "nasa_score": 11.256935591842424,
+    "bias": 4.127848968893508,
+    "r2": 0.8165728259190645,
+    "n": 3272
+  },
+  "test_metrics": {
+    "mae": 11.827110133171082,
+    "rmse": 16.559636679505388,
+    "nasa_score": 8.021388428552122,
+    "bias": 5.609206147193909,
+    "r2": 0.8292377378848378,
+    "n": 100
+  },
+  "residuals": {
+    "mean_error": 5.609206147193909,
+    "std_error": 15.580705162331462,
+    "p05": -15.906018352508545,
+    "p50": 1.844843864440918,
+    "p95": 31.906972503662086,
+    "late_fraction": 0.38
+  },
+  "model_path": "C:\\Users\\21624\\Desktop\\IndustrialGuard-AI\\models\\FD001_random_forest.joblib",
+  "n_test_engines": 100
+}

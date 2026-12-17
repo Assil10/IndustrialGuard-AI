@@ -121,7 +121,9 @@ def build_last_windows(
             }
         )
         if has_target:
-            targets.append(float(tail[target_column].iloc[-1]))
+            target_value = float(tail[target_column].iloc[-1])
+            targets.append(target_value)
+            meta_rows[-1]["target"] = target_value
 
     X = np.stack(features).astype("float32")
     y = np.asarray(targets, dtype="float32") if has_target else None

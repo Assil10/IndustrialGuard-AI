@@ -84,12 +84,18 @@ def build_last_windows(
     feature_columns: Sequence[str],
     target_column: str | None = None,
     sequence_length: int = 30,
+    pad_short: bool = True,
 ) -> tuple[np.ndarray, np.ndarray | None, pd.DataFrame]:
     """Build exactly one window per engine: its final ``sequence_length`` cycles.
 
     This is the standard inference view for test engines, whose trajectories are
-    truncated before failure.
+    truncated before failure. Some C-MAPSS test engines have fewer than 30 observed
+    cycles. When ``pad_short`` is true, the earliest observation is repeated at the
+    start of the window so every engine still yields one sample; the metadata records
+    the number of padded steps.
     """
+    if sequence_length < 2:
+        raise ValueError("sequence_length must be >= 2")
     ordered = frame.sort_values(["engine_id", "cycle"], kind="stable")
     features: list[np.ndarray] = []
     targets: list[float] = []
@@ -97,13 +103,22 @@ def build_last_windows(
     has_target = target_column is not None and target_column in ordered.columns
 
     for engine_id, group in ordered.groupby("engine_id", sort=True):
-        if len(group) < sequence_length:
+        if len(group) < sequence_length and not pad_short:
             raise ValueError(f"Engine {engine_id} is shorter than sequence_length={sequence_length}")
+        n_pad = max(0, sequence_length - len(group))
         tail = group.tail(sequence_length)
-        features.append(tail.loc[:, list(feature_columns)].to_numpy(dtype="float32"))
+        values = tail.loc[:, list(feature_columns)].to_numpy(dtype="float32")
+        if n_pad:
+            values = np.vstack([np.repeat(values[:1], n_pad, axis=0), values])
+        features.append(values)
         cycles = tail["cycle"].to_numpy()
         meta_rows.append(
-            {"engine_id": int(engine_id), "cycle": int(cycles[-1]), "n_cycles": int(len(group))}
+            {
+                "engine_id": int(engine_id),
+                "cycle": int(cycles[-1]),
+                "n_cycles": int(len(group)),
+                "padded_steps": int(n_pad),
+            }
         )
         if has_target:
             targets.append(float(tail[target_column].iloc[-1]))

@@ -1,0 +1,100 @@
+{
+  "subset": "FD001",
+  "created_at": "2026-12-17T11:04:45+00:00",
+  "config": {
+    "rul_cap": 125,
+    "rul_capped": true,
+    "sequence_length": 30,
+    "stride": 1,
+    "scaler": "standard",
+    "validation_fraction": 0.2,
+    "calibration_fraction": 0.15,
+    "seed": 42
+  },
+  "feature_columns": [
+    "setting_1",
+    "setting_2",
+    "setting_3",
+    "s2",
+    "s3",
+    "s4",
+    "s6",
+    "s7",
+    "s8",
+    "s9",
+    "s11",
+    "s12",
+    "s13",
+    "s14",
+    "s15",
+    "s17",
+    "s20",
+    "s21"
+  ],
+  "dropped_sensors": [
+    "s1",
+    "s10",
+    "s16",
+    "s18",
+    "s19",
+    "s5"
+  ],
+  "n_features": 18,
+  "row_counts": {
+    "train": 13956,
+    "calibration": 2823,
+    "validation": 3852,
+    "test": 13096
+  },
+  "window_shapes": {
+    "train": {
+      "X": [
+        12071,
+        30,
+        18
+      ],
+      "y": [
+        12071
+      ]
+    },
+    "calibration": {
+      "X": [
+        2388,
+        30,
+        18
+      ],
+      "y": [
+        2388
+      ]
+    },
+    "validation": {
+      "X": [
+        3272,
+        30,
+        18
+      ],
+      "y": [
+        3272
+      ]
+    },
+    "test": {
+      "X": [
+        100,
+        30,
+        18
+      ],
+      "y": [
+        100
+      ]
+    }
+  },
+  "split_manifest": "C:\\Users\\21624\\Desktop\\IndustrialGuard-AI\\artifacts\\experiments\\FD001_split_manifest.json",
+  "scaler_path": "C:\\Users\\21624\\Desktop\\IndustrialGuard-AI\\artifacts\\registry\\scalers\\FD001_standard.joblib",
+  "windows_path": "C:\\Users\\21624\\Desktop\\IndustrialGuard-AI\\data\\processed\\FD001_windows.npz",
+  "leakage_controls": [
+    "scaler fitted on training engines only",
+    "constant sensors detected on training engines only",
+    "engine-grouped splits constructed before windowing",
+    "official test RUL used only as evaluation labels"
+  ]
+}

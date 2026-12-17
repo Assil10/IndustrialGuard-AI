@@ -2,9 +2,9 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 2 — dataset acquisition and EDA complete.** Models, uncertainty,
-> monitoring, retraining, API, and dashboard are implemented in subsequent milestones.
-> Benchmark results are added only after experiments are executed.
+> Status: **Stage 3 — preprocessing complete.** Engine-grouped splits, training-only
+> scaling, and persisted 30-cycle windows are available for all four subsets.
+> Models, uncertainty, monitoring, retraining, API, and dashboard follow in later milestones.
 
 ## Abstract
 

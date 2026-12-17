@@ -98,6 +98,71 @@ for path in sorted(fig_dir.glob(f"eda_{SUBSET.lower()}_*.png")):
     return nb
 
 
+def build_preprocessing_notebook() -> nbf.NotebookNode:
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        markdown(
+            """
+# 02 — Preprocessing and leakage-free splits
+
+This notebook inspects artifacts produced by `scripts/prepare_data.py`. Scaling is fit
+only on training engines; calibration and test engines remain unseen during fitting.
+"""
+        ),
+        code(
+            """
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path.cwd() / "src"))
+
+import numpy as np
+from IPython.display import display
+
+from industrialguard.config import load_config
+from industrialguard.data.pipeline import load_prepared, processed_frame
+"""
+        ),
+        code(
+            """
+config = load_config("data")
+SUBSET = config.get_nested("dataset.primary_subset")
+prepared = load_prepared(SUBSET)
+summary = prepared["summary"]
+print("Features:", summary["feature_columns"])
+print("Dropped sensors:", summary["dropped_sensors"])
+print("Window shapes:", summary["window_shapes"])
+"""
+        ),
+        code(
+            """
+manifest = __import__("json").loads(open(summary["split_manifest"], encoding="utf-8").read())
+print({name: ids[:5] for name, ids in manifest["engine_ids"].items()})
+train_ids = set(manifest["engine_ids"]["train"])
+cal_ids = set(manifest["engine_ids"]["calibration"])
+val_ids = set(manifest["engine_ids"]["validation"])
+assert train_ids.isdisjoint(cal_ids) and train_ids.isdisjoint(val_ids)
+print("Engine-level splits are disjoint.")
+"""
+        ),
+        code(
+            """
+scaled_train = processed_frame(SUBSET, "train")
+display(scaled_train[summary["feature_columns"]].describe().T.head())
+X_train = prepared["X_train"]
+print("X_train mean/std over all scaled values:", float(X_train.mean()), float(X_train.std()))
+"""
+        ),
+        markdown(
+            """
+Only training engines determine the dropped sensors and scaler statistics. Short test
+trajectories are left-padded with their earliest observation; the padding count is
+recorded in each split's metadata CSV.
+"""
+        ),
+    ]
+    return nb
+
+
 def write_notebook(name: str, notebook: nbf.NotebookNode) -> Path:
     target = PROJECT_ROOT / "notebooks" / name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -109,7 +174,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="Build all available notebooks")
     args = parser.parse_args()
-    targets = [("01_exploratory_analysis.ipynb", build_eda_notebook())]
+    targets = [
+        ("01_exploratory_analysis.ipynb", build_eda_notebook()),
+        ("02_preprocessing.ipynb", build_preprocessing_notebook()),
+    ]
     for name, notebook in targets:
         path = write_notebook(name, notebook)
         print(f"Wrote {path.relative_to(PROJECT_ROOT)}")

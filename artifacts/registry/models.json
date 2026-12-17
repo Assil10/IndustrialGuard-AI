@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "models": {
+    "FD001": {
+      "champion": {
+        "model": "xgboost",
+        "metrics": {
+          "mae": 11.232822187539902,
+          "rmse": 15.503548439660936,
+          "nasa_score": 6.036726972499789,
+          "bias": 4.747354465881213,
+          "r2": 0.8580177922141171,
+          "n": 2374
+        },
+        "validation_coverage_90": 0.9119629317607414,
+        "model_path": "models/FD001_xgboost.joblib",
+        "candidate_artifact": "models/FD001_candidate.joblib",
+        "version": "v1.1.0",
+        "promoted_at": "2026-12-17T11:48:46+00:00",
+        "previous_version": "v1.0.0"
+      },
+      "promotions": [
+        {
+          "model": "xgboost",
+          "metrics": {
+            "mae": 11.232822187539902,
+            "rmse": 15.503548439660936,
+            "nasa_score": 6.036726972499789,
+            "bias": 4.747354465881213,
+            "r2": 0.8580177922141171,
+            "n": 2374
+          },
+          "validation_coverage_90": 0.9119629317607414,
+          "model_path": "models/FD001_xgboost.joblib",
+          "candidate_artifact": "models/FD001_candidate.joblib",
+          "version": "v1.1.0",
+          "promoted_at": "2026-12-17T11:48:46+00:00",
+          "previous_version": "v1.0.0"
+        }
+      ]
+    }
+  }
+}

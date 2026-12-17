@@ -352,6 +352,74 @@ interval coverage together before triggering retraining.
     return nb
 
 
+def build_retraining_notebook() -> nbf.NotebookNode:
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        markdown(
+            """
+# 06 — Champion/challenger retraining
+
+A drift alert opens a retraining episode only when enough newly labeled engines exist.
+The challenger is fitted on a simulated new subset of validation engines; the remaining
+validation engines are untouched and form the gate set.
+"""
+        ),
+        code(
+            """
+from pathlib import Path
+import sys, json
+sys.path.insert(0, str(Path.cwd() / "src"))
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import display
+
+from industrialguard.config import load_config, PROJECT_ROOT
+"""
+        ),
+        code(
+            """
+config = load_config("data")
+SUBSET = config.get_nested("dataset.primary_subset")
+experiment_dir = PROJECT_ROOT / "artifacts" / "experiments"
+record = json.loads((experiment_dir / f"{SUBSET}_retraining.json").read_text(encoding="utf-8"))
+print("Decision:", record["decision"], "| Action:", record["action"])
+print("Trigger:", record["trigger"])
+"""
+        ),
+        code(
+            """
+comparison = pd.DataFrame([
+    {"model": "champion", **record["champion_evaluation"]["metrics"], "coverage_90": record["champion_evaluation"]["coverage"]},
+    {"model": "challenger", **record["challenger_evaluation"]["metrics"], "coverage_90": record["challenger_evaluation"]["coverage"]},
+]).set_index("model")
+display(comparison.round(3))
+
+gates = pd.DataFrame([
+    {"gate": name, **payload} for name, payload in record["gates"]["gates"].items()
+]).set_index("gate")
+display(gates)
+"""
+        ),
+        code(
+            """
+registry = json.loads((PROJECT_ROOT / "artifacts" / "registry" / "models.json").read_text(encoding="utf-8"))
+display(registry["models"][SUBSET]["champion"])
+fig_path = PROJECT_ROOT / "reports" / "figures" / f"{SUBSET.lower()}_retraining_gates.png"
+if fig_path.exists():
+    display(plt.imread(fig_path))
+"""
+        ),
+        markdown(
+            """
+Promotion requires both passing validation gates and explicit operator approval.
+Gate failures retain the champion and log the rejected candidate for audit.
+"""
+        ),
+    ]
+    return nb
+
+
 def write_notebook(name: str, notebook: nbf.NotebookNode) -> Path:
     target = PROJECT_ROOT / "notebooks" / name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -369,6 +437,7 @@ def main() -> None:
         ("03_baseline_models.ipynb", build_baseline_notebook()),
         ("04_uncertainty.ipynb", build_uncertainty_notebook()),
         ("05_drift_monitoring.ipynb", build_drift_notebook()),
+        ("06_retraining.ipynb", build_retraining_notebook()),
     ]
     for name, notebook in targets:
         path = write_notebook(name, notebook)

@@ -23,6 +23,13 @@ validation_gates:
 pipeline:
   candidate_model: "xgboost"
   train_new_model: true
+  # Simulated newly labeled validation engines used to fit the challenger. The
+  # remaining validation engines are untouched and serve as the gate evaluation set.
+  new_labeled_engines: 5
+  require_primary_improvement: true
+  candidate_seed: 202
+  candidate_artifact_dir: "models"
+  figures_dir: "reports/figures"
   output_dir: "artifacts/registry"
   history_path: "artifacts/registry/retraining_history.json"
   approval_required: true

@@ -1,0 +1,119 @@
+[
+  {
+    "subset": "FD001",
+    "created_at": "2026-12-17T11:48:25+00:00",
+    "champion_version_before": "v1.0.0",
+    "subgroups": {
+      "new_labeled": [
+        5,
+        43,
+        53,
+        60,
+        100
+      ],
+      "gate": [
+        3,
+        19,
+        22,
+        25,
+        26,
+        28,
+        34,
+        51,
+        52,
+        57,
+        62,
+        72,
+        82,
+        93,
+        98
+      ]
+    },
+    "trigger": {
+      "drift_alert": true,
+      "require_drift_alert": true,
+      "n_new_labeled_engines": 5,
+      "n_new_labeled_rows": 898,
+      "min_new_labeled_engines": 5,
+      "min_new_labeled_rows": 500,
+      "cooldown_ok": true,
+      "passed": true
+    },
+    "n_gate_engines": 15,
+    "approval_requested": true,
+    "candidate_artifact": "models/FD001_candidate.joblib",
+    "champion_evaluation": {
+      "model": "xgboost",
+      "metrics": {
+        "mae": 11.141191809340095,
+        "rmse": 15.570458219099368,
+        "nasa_score": 6.424186537229967,
+        "bias": 4.7579682644616685,
+        "r2": 0.8567896220107513,
+        "n": 2374
+      },
+      "coverage": 0.9119629317607414,
+      "calibration_quantile": 29.281158447265625
+    },
+    "challenger_evaluation": {
+      "model": "xgboost",
+      "metrics": {
+        "mae": 11.232822187539902,
+        "rmse": 15.503548439660936,
+        "nasa_score": 6.036726972499789,
+        "bias": 4.747354465881213,
+        "r2": 0.8580177922141171,
+        "n": 2374
+      },
+      "coverage": 0.9119629317607414,
+      "calibration_quantile": 28.57971954345703
+    },
+    "gates": {
+      "passed": true,
+      "gates": {
+        "mae_non_inferior": {
+          "passed": true,
+          "relative_change": 0.008224468240730864,
+          "limit": 0.05
+        },
+        "rmse_non_inferior": {
+          "passed": true,
+          "relative_change": -0.00429722609938088,
+          "limit": 0.05
+        },
+        "nasa_score_non_inferior": {
+          "passed": true,
+          "relative_change": -0.06031262674032589,
+          "limit": 0.1
+        },
+        "min_eval_engines": {
+          "passed": true,
+          "n_gate_engines": 15,
+          "minimum": 5
+        },
+        "empirical_coverage_90": {
+          "passed": true,
+          "challenger_coverage": 0.9119629317607414,
+          "champion_coverage": 0.9119629317607414,
+          "minimum": 0.85
+        },
+        "primary_improvement": {
+          "passed": true,
+          "mae_change": 0.008224468240730864,
+          "nasa_score_change": -0.06031262674032589
+        }
+      },
+      "failed_gates": [],
+      "relative_changes": {
+        "mae": 0.008224468240730864,
+        "rmse": -0.00429722609938088,
+        "nasa_score": -0.06031262674032589
+      },
+      "reason": "all validation gates passed"
+    },
+    "decision": "promoted",
+    "action": "promoted_challenger",
+    "champion_version_after": "v1.1.0",
+    "reason": "Validation gates passed and promotion was approved."
+  }
+]

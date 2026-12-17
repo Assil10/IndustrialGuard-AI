@@ -2,9 +2,9 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 7 — drift monitoring implemented.** Feature drift tests, synthetic
-> shift scenarios, and ADWIN error-change detection are evaluated. Champion/challenger
-> retraining, API, and dashboard follow in later milestones.
+> Status: **Stage 8 — retraining pipeline implemented.** Drift-triggered
+> champion/challenger retraining, validation gates, approval, and rollback are exercised.
+> FastAPI and the Streamlit dashboard follow in later milestones.
 
 ## Abstract
 

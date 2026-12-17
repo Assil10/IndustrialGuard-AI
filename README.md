@@ -2,8 +2,9 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 1 — project initialization.** Implementation is in progress; benchmark
-> results will be added only after experiments are executed.
+> Status: **Stage 2 — dataset acquisition and EDA complete.** Models, uncertainty,
+> monitoring, retraining, API, and dashboard are implemented in subsequent milestones.
+> Benchmark results are added only after experiments are executed.
 
 ## Abstract
 

@@ -77,6 +77,8 @@ models/*
 
 # ---- Runtime state ----
 artifacts/runtime/
+# selected figures are copied to reports/figures
+artifacts/experiments/*.png
 logs/
 *.log
 tensorboard/

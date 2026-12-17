@@ -2,9 +2,9 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 3 — preprocessing complete.** Engine-grouped splits, training-only
-> scaling, and persisted 30-cycle windows are available for all four subsets.
-> Models, uncertainty, monitoring, retraining, API, and dashboard follow in later milestones.
+> Status: **Stage 5 — models benchmarked.** Baselines (Random Forest, XGBoost) and
+> recurrent networks (LSTM, GRU) are trained on leakage-free engine-grouped splits.
+> Uncertainty, monitoring, retraining, API, and dashboard follow in later milestones.
 
 ## Abstract
 

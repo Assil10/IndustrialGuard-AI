@@ -191,7 +191,9 @@ from industrialguard.config import load_config, PROJECT_ROOT
             """
 config = load_config("data")
 SUBSET = config.get_nested("dataset.primary_subset")
-comparison_path = PROJECT_ROOT / "artifacts" / "experiments" / f"{SUBSET}_baseline_comparison.json"
+comparison_path = PROJECT_ROOT / "artifacts" / "experiments" / f"{SUBSET}_all_models.json"
+if not comparison_path.exists():
+    comparison_path = PROJECT_ROOT / "artifacts" / "experiments" / f"{SUBSET}_baseline_comparison.json"
 comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
 
 rows = []
@@ -212,7 +214,7 @@ for name in comparison["models"]:
         ),
         code(
             """
-fig_path = PROJECT_ROOT / "reports" / "figures" / f"{SUBSET.lower()}_baseline_comparison.png"
+fig_path = PROJECT_ROOT / "reports" / "figures" / f"{SUBSET.lower()}_all_models_comparison.png"
 print(fig_path.relative_to(PROJECT_ROOT))
 display(plt.imread(fig_path))
 """

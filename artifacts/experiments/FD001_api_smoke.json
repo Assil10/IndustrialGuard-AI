@@ -1,0 +1,191 @@
+{
+  "subset": "FD001",
+  "created_at": "2026-12-17T11:52:41+00:00",
+  "endpoints": {
+    "health": {
+      "status_code": 200,
+      "body": {
+        "status": "ok",
+        "subset": "FD001",
+        "model": "xgboost",
+        "model_version": "v1.1.0",
+        "n_features": 18,
+        "sequence_length": 30,
+        "conformal_levels": [
+          "0.90",
+          "0.95"
+        ],
+        "drift_monitor_available": true
+      }
+    },
+    "model_info": {
+      "status_code": 200,
+      "body": {
+        "subset": "FD001",
+        "model": "xgboost",
+        "version": "v1.1.0",
+        "input_shape": [
+          30,
+          18
+        ],
+        "validation_metrics": {
+          "mae": 11.232822187539902,
+          "rmse": 15.503548439660936,
+          "nasa_score": 6.036726972499789,
+          "bias": 4.747354465881213,
+          "r2": 0.8580177922141171,
+          "n": 2374
+        },
+        "validation_coverage_90": 0.9119629317607414,
+        "registered_at": "2026-12-17T11:48:46+00:00"
+      }
+    },
+    "predict": {
+      "status_code": 200,
+      "body": {
+        "subset": "FD001",
+        "model": "xgboost",
+        "model_version": "v1.1.0",
+        "n_samples": 3,
+        "sequence_length": 30,
+        "n_features": 18,
+        "predictions": [
+          117.0123291015625,
+          110.65303039550781,
+          67.3421859741211
+        ],
+        "intervals": {
+          "0.90": {
+            "coverage": 0.9,
+            "lower": [
+              87.73117065429688,
+              81.37187194824219,
+              38.06102752685547
+            ],
+            "upper": [
+              146.29348754882812,
+              139.93418884277344,
+              96.62334442138672
+            ],
+            "calibration_quantile": 29.281158447265625,
+            "n_calibration": 2388
+          },
+          "0.95": {
+            "coverage": 0.95,
+            "lower": [
+              81.68024444580078,
+              75.3209457397461,
+              32.010101318359375
+            ],
+            "upper": [
+              152.34441375732422,
+              145.98511505126953,
+              102.67427062988281
+            ],
+            "calibration_quantile": 35.33208465576172,
+            "n_calibration": 2388
+          }
+        }
+      }
+    },
+    "predict_window": {
+      "status_code": 200,
+      "body": {
+        "subset": "FD001",
+        "model": "xgboost",
+        "model_version": "v1.1.0",
+        "n_samples": 1,
+        "sequence_length": 30,
+        "n_features": 18,
+        "predictions": [
+          117.0123291015625
+        ],
+        "intervals": {
+          "0.90": {
+            "coverage": 0.9,
+            "lower": [
+              87.73117065429688
+            ],
+            "upper": [
+              146.29348754882812
+            ],
+            "calibration_quantile": 29.281158447265625,
+            "n_calibration": 2388
+          }
+        }
+      }
+    },
+    "drift_status": {
+      "status_code": 200,
+      "body": {
+        "subset": "FD001",
+        "available": true,
+        "baseline_drift": {
+          "batch": "official_test_unshifted",
+          "n_reference_samples": 12071,
+          "n_current_samples": 100,
+          "n_features": 36,
+          "n_drifted_features": 1,
+          "drifted_fraction": 0.027777777777777776,
+          "max_psi": 0.31202391836459276,
+          "mean_psi": 0.09911065103248246,
+          "min_adjusted_pvalue": 0.10814982463147738,
+          "max_ks_statistic": 0.17906801424902657,
+          "mean_standardized_shift": 0.08251255807783206,
+          "batch_drift_detected": true,
+          "thresholds": {
+            "psi": 0.2,
+            "pvalue": 0.05,
+            "standardized_mean_shift_for_significance": 0.1
+          },
+          "caveat": "Marginal feature drift; not a claim about predictive degradation."
+        },
+        "adwin": {
+          "n_observations": 200,
+          "n_detections": 1,
+          "detection_indices": [
+            159
+          ],
+          "first_detection_index": 159,
+          "transition_index": 100,
+          "detection_delay": 59,
+          "min_window_length": 30,
+          "delta": 0.002,
+          "mean_before": 10.646657280921936,
+          "mean_after": 24.603707761764525,
+          "relative_change": 1.3109326347766117
+        },
+        "scenarios": [
+          "gaussian_noise_mild",
+          "gaussian_noise_moderate",
+          "gaussian_noise_severe",
+          "mean_shift_mild",
+          "mean_shift_moderate",
+          "mean_shift_severe",
+          "mixed_mild",
+          "mixed_moderate",
+          "mixed_severe",
+          "official_test_unshifted",
+          "sensor_dropout_mild",
+          "sensor_dropout_moderate",
+          "sensor_dropout_severe",
+          "sensor_scale_mild",
+          "sensor_scale_moderate",
+          "sensor_scale_severe"
+        ]
+      }
+    },
+    "retraining_status": {
+      "status_code": 200,
+      "body": {
+        "subset": "FD001",
+        "champion_version": "v1.1.0",
+        "champion_model": "xgboost",
+        "last_decision": "promoted",
+        "last_action": "promoted_challenger",
+        "last_reason": "Validation gates passed and promotion was approved.",
+        "created_at": "2026-12-17T11:48:25+00:00"
+      }
+    }
+  }
+}

@@ -2,9 +2,9 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 8 — retraining pipeline implemented.** Drift-triggered
-> champion/challenger retraining, validation gates, approval, and rollback are exercised.
-> FastAPI and the Streamlit dashboard follow in later milestones.
+> Status: **Stage 9 — API implemented.** FastAPI serves the champion model, conformal
+> intervals, drift status, and retraining status. The Streamlit dashboard and final
+> integration documentation follow in later milestones.
 
 ## Abstract
 

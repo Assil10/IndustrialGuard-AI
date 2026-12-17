@@ -2,8 +2,8 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 6 — uncertainty quantified.** Split conformal intervals at 90%/95%
-> and deep-ensemble dispersion are evaluated on held-out engines. Drift monitoring,
+> Status: **Stage 7 — drift monitoring implemented.** Feature drift tests, synthetic
+> shift scenarios, and ADWIN error-change detection are evaluated. Champion/challenger
 > retraining, API, and dashboard follow in later milestones.
 
 ## Abstract

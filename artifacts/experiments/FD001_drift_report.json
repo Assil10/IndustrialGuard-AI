@@ -1,0 +1,574 @@
+{
+  "subset": "FD001",
+  "base_model": "xgboost",
+  "created_at": "2026-12-17T11:42:32+00:00",
+  "reference": "training-engine windows only",
+  "monitored": "official test windows plus controlled synthetic shifts",
+  "nominal_coverage": 0.9,
+  "scenarios": {
+    "gaussian_noise_mild": {
+      "metrics": {
+        "mae": 10.685636957883835,
+        "rmse": 13.729525210990795,
+        "nasa_score": 2.8731831027139076,
+        "bias": 1.5260697376728058,
+        "r2": 0.8826180475542149,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.96,
+        "mean_interval_width": 55.93328930020332
+      },
+      "drift": {
+        "batch": "gaussian_noise_mild",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 19,
+        "drifted_fraction": 0.5277777777777778,
+        "max_psi": 9.82523874355834,
+        "mean_psi": 0.866578224724523,
+        "min_adjusted_pvalue": 4.737854741043113e-79,
+        "max_ks_statistic": 0.8460906304365835,
+        "mean_standardized_shift": 0.3910593687282884,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "gaussian_noise_moderate": {
+      "metrics": {
+        "mae": 12.82946660041809,
+        "rmse": 17.173512785088175,
+        "nasa_score": 4.237763854057928,
+        "bias": -4.679360837936401,
+        "r2": 0.816342542968466,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.92,
+        "mean_interval_width": 56.04154841423035
+      },
+      "drift": {
+        "batch": "gaussian_noise_moderate",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 18,
+        "drifted_fraction": 0.5,
+        "max_psi": 12.432080606590954,
+        "mean_psi": 4.050900112299309,
+        "min_adjusted_pvalue": 6.9912274710201495e-143,
+        "max_ks_statistic": 0.9648985171071163,
+        "mean_standardized_shift": 1.490419252382577,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "gaussian_noise_severe": {
+      "metrics": {
+        "mae": 21.40750645637512,
+        "rmse": 27.778855509232187,
+        "nasa_score": 15.035342818919021,
+        "bias": -14.262169027328492,
+        "r2": 0.519471679075142,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.71,
+        "mean_interval_width": 56.53743067741394
+      },
+      "drift": {
+        "batch": "gaussian_noise_severe",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 17,
+        "drifted_fraction": 0.4722222222222222,
+        "max_psi": 12.432080606590954,
+        "mean_psi": 4.9026702324683225,
+        "min_adjusted_pvalue": 0.0,
+        "max_ks_statistic": 1.0,
+        "mean_standardized_shift": 4.002089091022039,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "mean_shift_mild": {
+      "metrics": {
+        "mae": 10.42644154548645,
+        "rmse": 13.629922982282958,
+        "nasa_score": 2.4488226729642344,
+        "bias": -3.8104498386383057,
+        "r2": 0.8843149883144374,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.96,
+        "mean_interval_width": 54.81023856163025
+      },
+      "drift": {
+        "batch": "mean_shift_mild",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 13,
+        "drifted_fraction": 0.3611111111111111,
+        "max_psi": 0.47138620188014485,
+        "mean_psi": 0.17413381005111772,
+        "min_adjusted_pvalue": 2.1431742613475635e-102,
+        "max_ks_statistic": 0.91,
+        "mean_standardized_shift": 0.2049572395897939,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "mean_shift_moderate": {
+      "metrics": {
+        "mae": 20.980349626541138,
+        "rmse": 26.1094486236883,
+        "nasa_score": 10.459262840140948,
+        "bias": -19.411916418075563,
+        "r2": 0.5754921826159263,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.71,
+        "mean_interval_width": 53.807251596450804
+      },
+      "drift": {
+        "batch": "mean_shift_moderate",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 15,
+        "drifted_fraction": 0.4166666666666667,
+        "max_psi": 3.012118544395665,
+        "mean_psi": 0.8989144694652254,
+        "min_adjusted_pvalue": 7.83999689737273e-120,
+        "max_ks_statistic": 0.94,
+        "mean_standardized_shift": 0.4230125226222244,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "mean_shift_severe": {
+      "metrics": {
+        "mae": 43.5012513923645,
+        "rmse": 51.27913074447099,
+        "nasa_score": 135.87388793770657,
+        "bias": -43.368171005249025,
+        "r2": -0.6374633958957074,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.33,
+        "mean_interval_width": 52.36628612518311
+      },
+      "drift": {
+        "batch": "mean_shift_severe",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 16,
+        "drifted_fraction": 0.4444444444444444,
+        "max_psi": 8.22480390985651,
+        "mean_psi": 2.3403062178747773,
+        "min_adjusted_pvalue": 4.56354216082204e-167,
+        "max_ks_statistic": 0.98,
+        "mean_standardized_shift": 0.7968215643456983,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "sensor_scale_mild": {
+      "metrics": {
+        "mae": 10.679348418712616,
+        "rmse": 13.56880766373791,
+        "nasa_score": 2.831144945208133,
+        "bias": -2.4621684527397156,
+        "r2": 0.8853501042797661,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.97,
+        "mean_interval_width": 53.906588757038115
+      },
+      "drift": {
+        "batch": "sensor_scale_mild",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 18,
+        "drifted_fraction": 0.5,
+        "max_psi": 6.102127692877308,
+        "mean_psi": 1.5064411589750617,
+        "min_adjusted_pvalue": 1.112524825329573e-62,
+        "max_ks_statistic": 0.78,
+        "mean_standardized_shift": 0.670731739858569,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "sensor_scale_moderate": {
+      "metrics": {
+        "mae": 13.500032687783241,
+        "rmse": 16.495804066877543,
+        "nasa_score": 3.6602152509249306,
+        "bias": -7.926506305336952,
+        "r2": 0.830551678882091,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.94,
+        "mean_interval_width": 51.922299503684044
+      },
+      "drift": {
+        "batch": "sensor_scale_moderate",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 23,
+        "drifted_fraction": 0.6388888888888888,
+        "max_psi": 11.456146913768578,
+        "mean_psi": 4.15034081581757,
+        "min_adjusted_pvalue": 1.7141164180524743e-128,
+        "max_ks_statistic": 0.9509460690912103,
+        "mean_standardized_shift": 1.5027472422563504,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "sensor_scale_severe": {
+      "metrics": {
+        "mae": 18.06269373342395,
+        "rmse": 21.70225343798048,
+        "nasa_score": 7.130535736447215,
+        "bias": -13.665761970728635,
+        "r2": 0.7067081784229797,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.85,
+        "mean_interval_width": 50.32930041864515
+      },
+      "drift": {
+        "batch": "sensor_scale_severe",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 30,
+        "drifted_fraction": 0.8333333333333334,
+        "max_psi": 12.432080606590954,
+        "mean_psi": 5.0964465127366685,
+        "min_adjusted_pvalue": 0.0,
+        "max_ks_statistic": 1.0,
+        "mean_standardized_shift": 2.931346992376434,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "sensor_dropout_mild": {
+      "metrics": {
+        "mae": 15.758159017562866,
+        "rmse": 19.96292597471843,
+        "nasa_score": 11.309083198463695,
+        "bias": 12.011790914535522,
+        "r2": 0.7518360552959146,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.85,
+        "mean_interval_width": 57.43012938499451
+      },
+      "drift": {
+        "batch": "sensor_dropout_mild",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 8,
+        "drifted_fraction": 0.2222222222222222,
+        "max_psi": 12.43602671637476,
+        "mean_psi": 2.827565826686242,
+        "min_adjusted_pvalue": 0.0,
+        "max_ks_statistic": 1.0,
+        "mean_standardized_shift": 0.5430095377437913,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "sensor_dropout_moderate": {
+      "metrics": {
+        "mae": 26.48281063079834,
+        "rmse": 32.121214308247616,
+        "nasa_score": 65.13085814331531,
+        "bias": 25.422990684509276,
+        "r2": 0.3574984183711476,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.54,
+        "mean_interval_width": 58.56231689453125
+      },
+      "drift": {
+        "batch": "sensor_dropout_moderate",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 18,
+        "drifted_fraction": 0.5,
+        "max_psi": 12.43602671637476,
+        "mean_psi": 5.677678178101304,
+        "min_adjusted_pvalue": 0.0,
+        "max_ks_statistic": 1.0,
+        "mean_standardized_shift": 1.278872492981241,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "sensor_dropout_severe": {
+      "metrics": {
+        "mae": 52.601969985961915,
+        "rmse": 66.15740232729136,
+        "nasa_score": 18694.26576838119,
+        "bias": 52.601969985961915,
+        "r2": -1.7255062342908718,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.35,
+        "mean_interval_width": 58.56231689453125
+      },
+      "drift": {
+        "batch": "sensor_dropout_severe",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 30,
+        "drifted_fraction": 0.8333333333333334,
+        "max_psi": 12.436031243492172,
+        "mean_psi": 9.79213225709196,
+        "min_adjusted_pvalue": 0.0,
+        "max_ks_statistic": 1.0,
+        "mean_standardized_shift": 2.3933718596817957,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "mixed_mild": {
+      "metrics": {
+        "mae": 10.150066568851472,
+        "rmse": 12.95149707362105,
+        "nasa_score": 2.4132359881755066,
+        "bias": -0.23581691980361938,
+        "r2": 0.8955447591734594,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.96,
+        "mean_interval_width": 55.38079807043076
+      },
+      "drift": {
+        "batch": "mixed_mild",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 19,
+        "drifted_fraction": 0.5277777777777778,
+        "max_psi": 2.3171366042701456,
+        "mean_psi": 0.2407807943126724,
+        "min_adjusted_pvalue": 1.112524825329573e-62,
+        "max_ks_statistic": 0.78,
+        "mean_standardized_shift": 0.2070245950281112,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "mixed_moderate": {
+      "metrics": {
+        "mae": 12.9347472012043,
+        "rmse": 17.139953059356763,
+        "nasa_score": 3.733911239415392,
+        "bias": -8.98596510052681,
+        "r2": 0.8170596323314636,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.92,
+        "mean_interval_width": 54.81587085604668
+      },
+      "drift": {
+        "batch": "mixed_moderate",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 30,
+        "drifted_fraction": 0.8333333333333334,
+        "max_psi": 11.269613055667136,
+        "mean_psi": 1.4619552401208913,
+        "min_adjusted_pvalue": 7.389345091016425e-98,
+        "max_ks_statistic": 0.9,
+        "mean_standardized_shift": 0.6670852124371005,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "mixed_severe": {
+      "metrics": {
+        "mae": 24.603707797527314,
+        "rmse": 31.141501480723893,
+        "nasa_score": 20.519042202247718,
+        "bias": -23.60395632505417,
+        "r2": 0.3960939402074404,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.67,
+        "mean_interval_width": 54.270317966938016
+      },
+      "drift": {
+        "batch": "mixed_severe",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 30,
+        "drifted_fraction": 0.8333333333333334,
+        "max_psi": 12.432080606590954,
+        "mean_psi": 4.8080111153188385,
+        "min_adjusted_pvalue": 6.9912274710201495e-143,
+        "max_ks_statistic": 0.9648985171071163,
+        "mean_standardized_shift": 1.8306648817821352,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    },
+    "official_test_unshifted": {
+      "metrics": {
+        "mae": 10.64665728211403,
+        "rmse": 13.50132467926237,
+        "nasa_score": 3.0238273553654342,
+        "bias": 3.4979740846157075,
+        "r2": 0.8864876659532253,
+        "n": 100
+      },
+      "conformal": {
+        "empirical_coverage": 0.97,
+        "mean_interval_width": 55.82481482863426
+      },
+      "drift": {
+        "batch": "official_test_unshifted",
+        "n_reference_samples": 12071,
+        "n_current_samples": 100,
+        "n_features": 36,
+        "n_drifted_features": 1,
+        "drifted_fraction": 0.027777777777777776,
+        "max_psi": 0.31202391836459276,
+        "mean_psi": 0.09911065103248246,
+        "min_adjusted_pvalue": 0.10814982463147738,
+        "max_ks_statistic": 0.17906801424902657,
+        "mean_standardized_shift": 0.08251255807783206,
+        "batch_drift_detected": true,
+        "thresholds": {
+          "psi": 0.2,
+          "pvalue": 0.05,
+          "standardized_mean_shift_for_significance": 0.1
+        },
+        "caveat": "Marginal feature drift; not a claim about predictive degradation."
+      }
+    }
+  },
+  "adwin": {
+    "n_observations": 200,
+    "n_detections": 1,
+    "detection_indices": [
+      159
+    ],
+    "first_detection_index": 159,
+    "transition_index": 100,
+    "detection_delay": 59,
+    "min_window_length": 30,
+    "delta": 0.002,
+    "mean_before": 10.646657280921936,
+    "mean_after": 24.603707761764525,
+    "relative_change": 1.3109326347766117
+  },
+  "interpretation": [
+    "Feature drift is marginal and does not prove predictive degradation.",
+    "Synthetic shifts are diagnostics, not observations from a real industrial system.",
+    "ADWIN monitors absolute errors only; it is not a feature-drift test."
+  ]
+}

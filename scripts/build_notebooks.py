@@ -293,6 +293,65 @@ equivalent uncertainty measure.
     return nb
 
 
+def build_drift_notebook() -> nbf.NotebookNode:
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        markdown(
+            """
+# 05 — Drift monitoring and simulation
+
+Reference distributions are frozen on training engines. Controlled sensor shifts are
+applied to held-out test windows to study how marginal drift metrics, error, and
+conformal coverage respond. All shifts are synthetic.
+"""
+        ),
+        code(
+            """
+from pathlib import Path
+import sys, json
+sys.path.insert(0, str(Path.cwd() / "src"))
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import display
+
+from industrialguard.config import load_config, PROJECT_ROOT
+"""
+        ),
+        code(
+            """
+config = load_config("data")
+SUBSET = config.get_nested("dataset.primary_subset")
+experiment_dir = PROJECT_ROOT / "artifacts" / "experiments"
+report = json.loads((experiment_dir / f"{SUBSET}_drift_report.json").read_text(encoding="utf-8"))
+scenarios = pd.read_csv(experiment_dir / f"{SUBSET}_drift_scenarios.csv")
+display(scenarios.round(3).set_index("scenario"))
+"""
+        ),
+        code(
+            """
+tests = pd.read_csv(experiment_dir / f"{SUBSET}_drift_feature_tests.csv")
+display(tests.sort_values("psi", ascending=False).head(10).round(3))
+"""
+        ),
+        code(
+            """
+print("ADWIN:", {k: report["adwin"][k] for k in ("first_detection_index", "transition_index", "detection_delay", "mean_before", "mean_after", "relative_change")})
+fig_path = PROJECT_ROOT / "reports" / "figures" / f"{SUBSET.lower()}_drift_scenarios.png"
+display(plt.imread(fig_path))
+"""
+        ),
+        markdown(
+            """
+A flag from a marginal drift test does not prove performance loss, and stable feature
+distributions do not guarantee coverage. Use feature drift, error monitoring, and
+interval coverage together before triggering retraining.
+"""
+        ),
+    ]
+    return nb
+
+
 def write_notebook(name: str, notebook: nbf.NotebookNode) -> Path:
     target = PROJECT_ROOT / "notebooks" / name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -309,6 +368,7 @@ def main() -> None:
         ("02_preprocessing.ipynb", build_preprocessing_notebook()),
         ("03_baseline_models.ipynb", build_baseline_notebook()),
         ("04_uncertainty.ipynb", build_uncertainty_notebook()),
+        ("05_drift_monitoring.ipynb", build_drift_notebook()),
     ]
     for name, notebook in targets:
         path = write_notebook(name, notebook)

@@ -1,0 +1,30 @@
+# Controlled champion/challenger retraining configuration.
+champion:
+  registry_path: "artifacts/registry/models.json"
+  initial_version: "v1.0.0"
+
+triggers:
+  require_drift_alert: true
+  drift_confidence: 0.80
+  min_new_labeled_engines: 5
+  min_new_labeled_rows: 500
+  cooldown_hours: 24
+  # Drift alone NEVER authorizes retraining. Labeled historical/evaluation
+  # data must exist before a candidate can be trained or promoted.
+
+validation_gates:
+  max_mae_increase: 0.05       # relative
+  max_rmse_increase: 0.05      # relative
+  max_nasa_score_increase: 0.10
+  min_empirical_coverage_90: 0.85
+  min_eval_engines: 5
+  require_uncertainty_check: true
+
+pipeline:
+  candidate_model: "xgboost"
+  train_new_model: true
+  output_dir: "artifacts/registry"
+  history_path: "artifacts/registry/retraining_history.json"
+  approval_required: true
+  rollback_on_gate_failure: true
+  seed: 42

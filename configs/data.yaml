@@ -1,0 +1,51 @@
+# Dataset acquisition, parsing and preprocessing configuration.
+dataset:
+  name: "NASA C-MAPSS"
+  subsets: ["FD001", "FD002", "FD003", "FD004"]
+  primary_subset: "FD001"
+  base_url: "https://raw.githubusercontent.com/huster123/c-mapss-full-dataset-/master/Data"
+  files:
+    train: "train_{subset}.txt"
+    test: "test_{subset}.txt"
+    rul: "RUL_FD{id}.txt"
+
+parser:
+  separator: "whitespace"
+  id_col: "engine_id"
+  cycle_col: "cycle"
+  setting_cols: ["setting_1", "setting_2", "setting_3"]
+  sensor_prefix: "s"
+  n_sensors: 21
+
+labels:
+  # Conventional capped RUL target used in the C-MAPSS literature.
+  cap: 125
+  enabled: true
+  # If enabled=false, uncapped remaining cycles are used.
+  # Capping is applied identically to train, calibration and test data.
+
+preprocessing:
+  drop_constant_sensors: true
+  constant_threshold: 1.0e-8
+  drop_sensors: []          # e.g. ["s1", "s5", "s10", "s14", "s22"]
+  scaler: "standard"        # standard | robust | minmax
+  scale_operational_settings: true
+
+splitting:
+  strategy: "engine_grouped"
+  validation_fraction: 0.20
+  calibration_fraction: 0.15
+  shuffle_seed: 42
+  # Engine IDs are assigned to train/calibration/validation splits.
+  # No row from a held-out engine is ever used for fitting scalers or models.
+
+windows:
+  sequence_length: 30
+  stride: 1
+  # Each window predicts the RUL of its final cycle.
+  # Windows never cross engine boundaries.
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  artifacts_dir: "artifacts"

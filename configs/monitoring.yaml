@@ -1,0 +1,56 @@
+# Drift detection and controlled simulation configuration.
+reference:
+  source: "training_engines"
+  # Reference windows are drawn only from engines used to fit the champion model.
+
+detectors:
+  ks_test:
+    enabled: true
+    alpha: 0.05
+  population_stability_index:
+    enabled: true
+    bins: 10
+    warn_threshold: 0.10
+    alert_threshold: 0.25
+  wasserstein:
+    enabled: true
+    normalize_by_reference_std: true
+    warn_threshold: 0.30
+    alert_threshold: 0.60
+  adwin:
+    enabled: true
+    delta: 0.002
+
+aggregation:
+  min_alerting_features: 3
+  dataset_alert_percentile: 0.90
+  # Dataset-level alert when enough individual features breach thresholds.
+
+monitoring:
+  history_path: "artifacts/runtime/monitoring_history.json"
+  max_history_entries: 2000
+  prediction_distribution: true
+
+simulation:
+  scenarios:
+    temperature_rise:
+      sensors: ["s4", "s9", "s14"]
+      shift_std: 1.5
+      description: "Shift temperature-related sensors upward."
+    pressure_increase:
+      sensors: ["s2", "s3", "s7"]
+      shift_std: 1.2
+      description: "Increase pressure-related sensors."
+    operating_condition_change:
+      settings: ["setting_1", "setting_2"]
+      shift_std: 1.8
+      description: "Simulate a change in operating regimes."
+    noise_injection:
+      sensors: "all"
+      noise_std: 0.8
+      description: "Increase measurement noise."
+    multi_sensor_shift:
+      sensors: ["s2", "s4", "s7", "s9", "s11", "s14", "s20"]
+      shift_std: 1.0
+      description: "Simultaneous shift across unrelated sensors."
+  seed: 42

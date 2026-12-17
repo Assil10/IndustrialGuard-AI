@@ -1,0 +1,26 @@
+# Split conformal prediction configuration.
+calibration:
+  # Calibration engines are disjoint from model-training and test engines.
+  method: "engine_grouped"
+  fraction: 0.15
+  seed: 42
+
+conformal:
+  nominal_coverage: [0.90, 0.95]
+  score: "absolute_residual"       # |y - yhat|
+  # Finite-sample correction quantile index: ceil((n+1) * (1-alpha)) / n
+  symmetrized: true
+  clip_lower_at_zero: true         # RUL cannot be negative
+  per_condition: false             # optional grouped calibration by operating regime
+
+ensembles:
+  enabled: true
+  n_members: 3
+  architecture: "lstm"
+  seeds: [101, 202, 303]
+  # Ensemble spread is a heuristic uncertainty measure; it is NOT a coverage guarantee.
+
+reporting:
+  coverage_by_engine: true
+  coverage_by_operating_condition: true
+  interval_width_by_condition: true

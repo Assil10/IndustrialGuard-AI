@@ -1,0 +1,70 @@
+{
+  "created_at": "2026-12-18T11:06:04+00:00",
+  "subsets": {
+    "FD001": {
+      "preprocessing": true,
+      "split_manifest": true,
+      "all_models": true,
+      "baseline_comparison": true,
+      "conformal": true,
+      "drift_report": true,
+      "retraining": true,
+      "api_smoke": true,
+      "windows": true,
+      "any_model_metrics": true
+    },
+    "FD002": {
+      "preprocessing": true,
+      "split_manifest": true,
+      "all_models": false,
+      "baseline_comparison": true,
+      "conformal": false,
+      "drift_report": false,
+      "retraining": false,
+      "api_smoke": false,
+      "windows": true,
+      "any_model_metrics": true
+    },
+    "FD003": {
+      "preprocessing": true,
+      "split_manifest": true,
+      "all_models": false,
+      "baseline_comparison": true,
+      "conformal": false,
+      "drift_report": false,
+      "retraining": false,
+      "api_smoke": false,
+      "windows": true,
+      "any_model_metrics": true
+    },
+    "FD004": {
+      "preprocessing": true,
+      "split_manifest": true,
+      "all_models": false,
+      "baseline_comparison": false,
+      "conformal": false,
+      "drift_report": false,
+      "retraining": false,
+      "api_smoke": false,
+      "windows": true,
+      "any_model_metrics": false
+    }
+  },
+  "api_health": {
+    "subset": "FD001",
+    "status_code": 200,
+    "body": {
+      "status": "ok",
+      "subset": "FD001",
+      "model": "xgboost",
+      "model_version": "v1.1.0",
+      "n_features": 18,
+      "sequence_length": 30,
+      "conformal_levels": [
+        "0.90",
+        "0.95"
+      ],
+      "drift_monitor_available": true
+    }
+  }
+}

@@ -2,9 +2,10 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 10 — dashboard implemented.** A seven-page Streamlit console presents
-> data provenance, models, uncertainty, drift, retraining, and service status directly
-> from persisted artifacts. Final integration checks and research documentation follow.
+> Status: **Milestone 12 complete — research prototype documented.** The FD001 end-to-end
+> pipeline (data, models, conformal uncertainty, drift monitoring, retraining, API,
+> dashboard, tests) is implemented and documented. Results are benchmark experiments only;
+> no real industrial validation is claimed.
 
 ## Abstract
 
@@ -29,7 +30,22 @@ operational statistics are presented as results.
   candidates pass explicit validation gates before promotion, with rollback support.
 - **Interfaces:** FastAPI service and a dark industrial Streamlit dashboard.
 
-## Architecture (planned / in progress)
+## Results snapshot (FD001, official test)
+
+| Model | MAE | RMSE | NASA score | Bias |
+|---|---:|---:|---:|---:|
+| Random Forest | 11.827 | 16.560 | 8.021 | +5.609 |
+| XGBoost | 10.647 | 13.501 | 3.024 | +3.498 |
+| LSTM | 11.489 | 15.776 | 6.744 | +3.020 |
+| GRU | 10.576 | 14.256 | 3.647 | +1.794 |
+
+Conformal (XGBoost, split calibration): 90% nominal -> 0.970 empirical coverage (mean width 55.83 cycles); 95% nominal -> 0.980 (66.57 cycles). Coverage is marginal under exchangeability.
+
+Drift/retraining: synthetic severe shifts degraded MAE to 21.4–52.6 and dropped 90% coverage to 0.33–0.71; ADWIN detected the injected error change after 59 observations. A champion/challenger retraining episode promoted XGBoost `v1.0.0 -> v1.1.0` after passing validation gates on an untouched gate set (with approval required).
+
+Cross-subset baselines (RF/XGBoost) are also committed for FD002–FD004. See [`docs/RESEARCH_REPORT.md`](docs/RESEARCH_REPORT.md) for the full report and limitations.
+
+## Architecture
 
 ```
 configs/                 Centralized YAML configuration
@@ -42,9 +58,9 @@ src/industrialguard/
   monitoring/  Drift statistics, simulation, history store
   retraining/  Model registry, gates, champion/challenger workflow
   evaluation/  Metrics, experiment runners, report generation
-api/           FastAPI routes, Pydantic schemas, service layer
-dashboard/     Streamlit pages backed by persisted experiment artifacts
-experiments/   Reproducible experiment definitions (A–F)
+  api/         FastAPI routes, Pydantic schemas, service layer
+  dashboard/   Streamlit data loaders, theme, pages
+dashboard/     Streamlit entrypoint
 scripts/       CLI entry points for the complete pipeline
 tests/         Unit and integration tests
 artifacts/     Runtime state and experiment results (small JSON/CSV committed)
@@ -58,23 +74,33 @@ models/        Model binaries (gitignored)
 python -m pip install -r requirements.txt
 python -m pip install -e .
 
-# 2. Download NASA C-MAPSS data (public mirror; see data/README.md)
-python scripts/download_data.py --subsets FD001
+# 2. Download + prepare
+python scripts/download_data.py --subsets FD001 FD002 FD003 FD004
+python scripts/run_eda.py --subsets FD001 FD002 FD003 FD004
+python scripts/prepare_data.py --all
 
-# 3. Prepare processed windows and grouped splits
-python scripts/prepare_data.py --subset FD001
+# 3. Train / evaluate
+python scripts/train_models.py --subset FD001 --models rf xgb lstm gru
+python scripts/run_uncertainty.py --subset FD001 --model xgboost --ensemble
+python scripts/run_drift.py --subset FD001 --model xgboost
+python scripts/run_retraining.py --subset FD001 --approve
 
-# 4. Train and evaluate models
-python scripts/train_models.py --subset FD001
-
-# 5. Run experiments / start interfaces (after training)
-python experiments/run_experiments.py
-uvicorn api.main:app --reload
+# 4. Verify / serve
+python scripts/smoke_api.py
+python scripts/run_pipeline_smoke.py
+python -m pytest -q
+python scripts/serve_api.py --host 127.0.0.1 --port 8000
 streamlit run dashboard/app.py
 ```
 
-Full reproduction instructions, results, and limitations will be documented in
-`docs/` and the final README once experiments have been executed.
+## Documentation
+
+- [`docs/RESEARCH_REPORT.md`](docs/RESEARCH_REPORT.md) — full results and limitations
+- [`docs/DRIFT_MONITORING.md`](docs/DRIFT_MONITORING.md) — drift/ADWIN methodology
+- [`docs/RETRAINING.md`](docs/RETRAINING.md) — champion/challenger gates
+- [`docs/API.md`](docs/API.md) — FastAPI contract
+- [`docs/DASHBOARD.md`](docs/DASHBOARD.md) — dashboard design and data contract
+- `data/README.md` — dataset source and attribution
 
 ## Data attribution
 

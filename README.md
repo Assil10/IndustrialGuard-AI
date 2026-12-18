@@ -2,9 +2,9 @@
 
 **Uncertainty-Aware Predictive Maintenance with Drift Detection and Automated Retraining**
 
-> Status: **Stage 9 — API implemented.** FastAPI serves the champion model, conformal
-> intervals, drift status, and retraining status. The Streamlit dashboard and final
-> integration documentation follow in later milestones.
+> Status: **Stage 10 — dashboard implemented.** A seven-page Streamlit console presents
+> data provenance, models, uncertainty, drift, retraining, and service status directly
+> from persisted artifacts. Final integration checks and research documentation follow.
 
 ## Abstract
 

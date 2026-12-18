@@ -36,7 +36,7 @@ def test_preprocessing_and_split_artifacts_exist(subset: str) -> None:
     assert set(manifest_payload["engine_ids"]) >= {"train", "calibration", "validation"}
 
 
-@pytest.mark.parametrize("subset", ("FD001", "FD002", "FD003"))
+@pytest.mark.parametrize("subset", ("FD001", "FD002", "FD003", "FD004"))
 def test_model_comparison_artifacts_exist(subset: str) -> None:
     comparison = PROJECT_ROOT / "artifacts" / "experiments" / f"{subset}_baseline_comparison.json"
     assert comparison.exists()

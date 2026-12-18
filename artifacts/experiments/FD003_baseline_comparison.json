@@ -1,0 +1,84 @@
+{
+  "subset": "FD003",
+  "created_at": "2026-12-17T11:35:10+00:00",
+  "models": {
+    "random_forest": {
+      "model": "random_forest",
+      "subset": "FD003",
+      "created_at": "2026-12-17T11:34:42+00:00",
+      "history": {
+        "n_training_samples": 14734,
+        "n_flattened_features": 570,
+        "best_iteration": null
+      },
+      "validation_metrics": {
+        "mae": 11.08715178268154,
+        "rmse": 14.985018053630208,
+        "nasa_score": 5.836523719247048,
+        "bias": 4.238693852144336,
+        "r2": 0.8709841199608732,
+        "n": 4066
+      },
+      "test_metrics": {
+        "mae": 12.700476484298706,
+        "rmse": 17.332632967933776,
+        "nasa_score": 10.044129851904632,
+        "bias": 6.498311986923218,
+        "r2": 0.804156706360448,
+        "n": 100
+      },
+      "residuals": {
+        "mean_error": 6.498311986923218,
+        "std_error": 16.068357318709175,
+        "p05": -16.638629150390624,
+        "p50": 4.224658966064453,
+        "p95": 36.50710906982422,
+        "late_fraction": 0.37
+      },
+      "model_path": "C:\\Users\\21624\\Desktop\\IndustrialGuard-AI\\models\\FD003_random_forest.joblib",
+      "n_test_engines": 100
+    },
+    "xgboost": {
+      "model": "xgboost",
+      "subset": "FD003",
+      "created_at": "2026-12-17T11:35:09+00:00",
+      "history": {
+        "n_training_samples": 14734,
+        "n_flattened_features": 570,
+        "best_iteration": 596
+      },
+      "validation_metrics": {
+        "mae": 9.514150362690856,
+        "rmse": 13.392105637783443,
+        "nasa_score": 4.204183021026996,
+        "bias": 3.663836304433699,
+        "r2": 0.8969551335020937,
+        "n": 4066
+      },
+      "test_metrics": {
+        "mae": 11.024925937652588,
+        "rmse": 15.654724443500312,
+        "nasa_score": 6.455345409035771,
+        "bias": 4.7084717941284175,
+        "r2": 0.8402391074357006,
+        "n": 100
+      },
+      "residuals": {
+        "mean_error": 4.7084717941284175,
+        "std_error": 14.92985903368894,
+        "p05": -15.450037002563477,
+        "p50": 1.399099349975586,
+        "p95": 33.169256591796874,
+        "late_fraction": 0.41
+      },
+      "model_path": "C:\\Users\\21624\\Desktop\\IndustrialGuard-AI\\models\\FD003_xgboost.joblib",
+      "n_test_engines": 100
+    }
+  },
+  "selection_metrics": [
+    "mae",
+    "rmse",
+    "nasa_score"
+  ],
+  "note": "All metrics are computed on official test engines with capped RUL labels."
+}

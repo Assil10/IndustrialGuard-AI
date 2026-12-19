@@ -1,56 +1,32 @@
 # Drift detection and controlled simulation configuration.
-reference:
-  source: "training_engines"
-  # Reference windows are drawn only from engines used to fit the champion model.
+# Source of truth for monitoring thresholds used by DriftMonitor.from_config().
 
-detectors:
-  ks_test:
-    enabled: true
-    alpha: 0.05
-  population_stability_index:
-    enabled: true
+drift:
+  min_alerting_features: 1
+  psi:
     bins: 10
-    warn_threshold: 0.10
-    alert_threshold: 0.25
-  wasserstein:
-    enabled: true
-    normalize_by_reference_std: true
-    warn_threshold: 0.30
-    alert_threshold: 0.60
-  adwin:
-    enabled: true
-    delta: 0.002
+    threshold: 0.20
+  ks:
+    alpha: 0.05
+  thresholds:
+    standardized_mean: 0.25
+    std_ratio_warn: 0.25
+    std_ratio_alert: 0.50
+    # Wasserstein is optional (SciPy). Leave null to disable as an alert signal.
+    wasserstein_warn: null
+    wasserstein_alert: null
 
-aggregation:
-  min_alerting_features: 3
-  dataset_alert_percentile: 0.90
-  # Dataset-level alert when enough individual features breach thresholds.
+adwin:
+  enabled: true
+  delta: 0.002
+  min_window_length: 30
+
+simulation:
+  # Controlled diagnostic scenarios (synthetic covariate shifts), not real industrial drift.
+  scenarios: ["gaussian_noise", "mean_shift", "sensor_scale", "sensor_dropout", "mixed"]
+  severities: ["mild", "moderate", "severe"]
+  seed: 42
 
 monitoring:
   history_path: "artifacts/runtime/monitoring_history.json"
   max_history_entries: 2000
-  prediction_distribution: true
-
-simulation:
-  scenarios:
-    temperature_rise:
-      sensors: ["s4", "s9", "s14"]
-      shift_std: 1.5
-      description: "Shift temperature-related sensors upward."
-    pressure_increase:
-      sensors: ["s2", "s3", "s7"]
-      shift_std: 1.2
-      description: "Increase pressure-related sensors."
-    operating_condition_change:
-      settings: ["setting_1", "setting_2"]
-      shift_std: 1.8
-      description: "Simulate a change in operating regimes."
-    noise_injection:
-      sensors: "all"
-      noise_std: 0.8
-      description: "Increase measurement noise."
-    multi_sensor_shift:
-      sensors: ["s2", "s4", "s7", "s9", "s11", "s14", "s20"]
-      shift_std: 1.0
-      description: "Simultaneous shift across unrelated sensors."
-  seed: 42

@@ -1,0 +1,17 @@
+{
+  "subset": "FD001",
+  "model": "xgboost",
+  "model_version": "v1.1.0",
+  "created_at": "2026-12-19T00:02:00+00:00",
+  "calibration": {
+    "method": "split_conformal_absolute_residual",
+    "coverage": 0.9,
+    "alpha": 0.09999999999999998,
+    "quantile": 28.57971954345703,
+    "n_calibration": 2388,
+    "clip_lower_at_zero": true,
+    "finite_sample_correction": "ceil((n+1)*(1-alpha)) order statistic"
+  },
+  "calibration_split": "engine-grouped calibration windows; same protocol as existing artifact (see limitations)",
+  "n_calibration_windows": 2388
+}

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "models": {
     "FD001": {
       "champion": {
@@ -17,7 +17,12 @@
         "candidate_artifact": "models/FD001_candidate.joblib",
         "version": "v1.1.0",
         "promoted_at": "2026-12-17T11:48:46+00:00",
-        "previous_version": "v1.0.0"
+        "previous_version": "v1.0.0",
+        "manifest_path": "artifacts/registry/versions/FD001/v1.1.0/manifest.json",
+        "calibration_artifacts": {
+          "0.90": "artifacts/registry/versions/FD001/v1.1.0/conformal_0.90.json",
+          "0.95": "artifacts/registry/versions/FD001/v1.1.0/conformal_0.95.json"
+        }
       },
       "promotions": [
         {
@@ -35,7 +40,12 @@
           "candidate_artifact": "models/FD001_candidate.joblib",
           "version": "v1.1.0",
           "promoted_at": "2026-12-17T11:48:46+00:00",
-          "previous_version": "v1.0.0"
+          "previous_version": "v1.0.0",
+          "manifest_path": "artifacts/registry/versions/FD001/v1.1.0/manifest.json",
+          "calibration_artifacts": {
+            "0.90": "artifacts/registry/versions/FD001/v1.1.0/conformal_0.90.json",
+            "0.95": "artifacts/registry/versions/FD001/v1.1.0/conformal_0.95.json"
+          }
         }
       ]
     }

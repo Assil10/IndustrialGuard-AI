@@ -17,7 +17,7 @@ from ..models.sklearn_models import FlattenedSklearnModel, build_sklearn_estimat
 from ..uncertainty.conformal import ConformalCalibrator, empirical_coverage
 from ..utils.io import read_json, utc_now, write_json
 from .gates import evaluate_gates
-from .registry import ModelRegistry
+from .registry import ModelRegistry, load_manifest
 
 logger = get_logger("industrialguard.retraining")
 
@@ -147,7 +147,12 @@ def run_retraining(
         return record
 
     if champion_model is None:
-        champion_model = load_model(subset, entry_before["model"])
+        manifest_ref = entry_before.get("manifest_path")
+        if manifest_ref:
+            from ..models.registry import load_manifest as _load_manifest, load_manifest_model
+            champion_model = load_manifest_model(_load_manifest(manifest_ref, subset=subset))
+        else:
+            champion_model = load_model(subset, entry_before["model"])
     if candidate_factory is None:
         candidate_factory = _default_candidate_factory(
             subset, train_cfg, retrain_cfg, pipeline_cfg
@@ -208,15 +213,28 @@ def run_retraining(
             }
         )
     else:
-        promoted_path = artifact_dir / f"{subset}_{candidate_name}.{_suffix(candidate_name)}"
-        candidate.save(promoted_path)
+        # Promote by publishing an immutable versioned manifest, then atomically
+        # switching the registry pointer. Existing version artifacts are never overwritten.
+        next_version = _next_version_for(registry, subset)
+        bundle = _write_versioned_challenger(
+            subset=subset,
+            version=next_version,
+            model_name=candidate_name,
+            model=candidate,
+            prepared=prepared,
+            evaluation=challenger_eval,
+            pipeline_cfg=pipeline_cfg,
+        )
         promoted = registry.promote(
             subset,
             {
                 "model": candidate_name,
+                "version": next_version,
                 "metrics": challenger_eval["metrics"],
                 "validation_coverage_90": challenger_eval["coverage"],
-                "model_path": _relative(promoted_path),
+                "model_path": bundle["model_path"],
+                "manifest_path": bundle["manifest_path"],
+                "calibration_artifacts": bundle["calibration_artifacts"],
                 "candidate_artifact": _relative(candidate_path),
             },
         )
@@ -225,6 +243,7 @@ def run_retraining(
                 "decision": "promoted",
                 "action": "promoted_challenger",
                 "champion_version_after": promoted["version"],
+                "manifest_path": promoted.get("manifest_path"),
                 "reason": "Validation gates passed and promotion was approved.",
             }
         )
@@ -259,6 +278,8 @@ def _evaluate_with_coverage(model: Any, prepared: dict, name: str) -> dict:
         "metrics": regression_metrics(y_gate, pred),
         "coverage": empirical_coverage(y_gate, lower, upper),
         "calibration_quantile": calibrator.quantile,
+        "calibrator": calibrator,
+        "n_calibration": int(calibrator.n_calibration),
     }
 
 
@@ -269,17 +290,12 @@ def _default_candidate_factory(subset, train_cfg, retrain_cfg, pipeline_cfg):
     def factory(X_train, y_train, X_new, y_new):
         params = dict(train_cfg.get_nested(f"models.{name}", {}) or {})
         params.pop("enabled", None)
-        params.pop("early_stopping_rounds", None)
         params["random_state"] = seed
-        if name in {"lstm", "gru"}:
-            from ..models.torch_models import build_torch_model
-
-            model = build_torch_model(
-                name, params, input_size=X_train.shape[2]
-            )
-        else:
-            model = FlattenedSklearnModel(build_sklearn_estimator(name, params), name=name)
-        model.fit(np.concatenate([X_train, X_new]), np.concatenate([y_train, y_new]))
+        estimator = build_sklearn_estimator(name, params)
+        X = np.concatenate([FlattenedSklearnModel._flatten(X_train), FlattenedSklearnModel._flatten(X_new)])
+        y = np.concatenate([np.asarray(y_train), np.asarray(y_new)])
+        model = FlattenedSklearnModel(name=name, params=params, estimator=estimator)
+        model.fit(X, y)
         return model
 
     return factory
@@ -298,41 +314,89 @@ def _relative(path: str | Path) -> str:
         return str(candidate)
 
 
+def _initial_entry(subset: str, experiment_dir: Path, retrain_cfg: Config) -> dict:
+    """Create an initial champion record.
+
+    Uses validation metrics when available (never the official test set). If no
+    trustworthy selection artifact exists, falls back to configured default model.
+    The entry is a pointer candidate; callers should attach a versioned manifest.
+    """
+    comparison_path = experiment_dir / f"{subset}_all_models.json"
+    if comparison_path.exists():
+        payload = read_json(comparison_path)
+        rows = []
+        for name, value in (payload.get("models") or {}).items():
+            metrics = value.get("validation_metrics") or value.get("val_metrics")
+            if metrics:
+                rows.append({"model": name, **metrics, "selection_split": "validation"})
+        # Legacy fallback: older artifacts may only contain test metrics. Mark explicitly.
+        if not rows:
+            for name, value in (payload.get("models") or {}).items():
+                metrics = value.get("test_metrics")
+                if metrics:
+                    rows.append({"model": name, **metrics, "selection_split": "test_legacy_unverified"})
+        if rows:
+            winner = min(rows, key=lambda row: (row.get("mae", 1e9), row.get("nasa_score", 1e9)))
+            model_name = str(winner["model"])
+            return {
+                "model": model_name,
+                "metrics": {k: winner.get(k) for k in ("mae", "rmse", "nasa_score", "bias", "r2", "n") if k in winner},
+                "model_path": _relative(resolve_path("models") / f"{subset}_{model_name}.{_suffix(model_name)}"),
+                "version": str(retrain_cfg.get_nested("champion.initial_version", "v1.0.0")),
+                "source": "initial_validation_selection" if winner.get("selection_split") == "validation" else "initial_legacy_test_selection_unverified",
+                "selection_split": winner.get("selection_split"),
+            }
+    return {
+        "model": "xgboost",
+        "metrics": {},
+        "model_path": _relative(resolve_path("models") / f"{subset}_xgboost.joblib"),
+        "version": str(retrain_cfg.get_nested("champion.initial_version", "v1.0.0")),
+        "source": "default",
+        "selection_split": "unknown",
+    }
+
+
 def _cooldown_ok(retrain_cfg: Config, subset: str) -> bool:
-    hours = float((retrain_cfg.get_nested("triggers", {}) or {}).get("cooldown_hours", 24))
-    registry = ModelRegistry(resolve_path(retrain_cfg.get_nested("champion.registry_path", "artifacts/registry/models.json")))
-    entry = registry.champion(subset)
-    if entry is None:
+    """Return True only when retraining is allowed by cooldown policy.
+
+    Malformed timestamps fail closed (return False) to avoid accidental rapid
+    retraining when history is corrupted.
+    """
+    cooldown = int(retrain_cfg.get_nested("triggers.cooldown_hours", 24))
+    if cooldown <= 0:
         return True
-    stamp = entry.get("promoted_at") or entry.get("registered_at")
-    if not stamp:
+    history_path = resolve_path(retrain_cfg.get_nested("pipeline.history_path", "artifacts/registry/retraining_history.json"))
+    if not history_path.exists():
         return True
     try:
-        promoted_at = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
-    except ValueError:
-        return True
-    if promoted_at.tzinfo is None:
-        promoted_at = promoted_at.replace(tzinfo=timezone.utc)
-    return datetime.now(timezone.utc) - promoted_at >= timedelta(hours=hours)
+        history = read_json(history_path)
+    except Exception:
+        logger.warning("Retraining history unreadable/corrupt; failing closed for cooldown: %s", history_path)
+        return False
+    if not isinstance(history, list):
+        return False
+    for record in reversed(history):
+        if not isinstance(record, dict) or record.get("subset") != subset:
+            continue
+        ts = record.get("created_at")
+        if not ts:
+            logger.warning("Missing created_at in retraining history; failing closed for cooldown")
+            return False
+        try:
+            created = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        except ValueError:
+            logger.warning("Malformed created_at in retraining history; failing closed for cooldown: %r", ts)
+            return False
+        return datetime.now(timezone.utc) - created >= timedelta(hours=cooldown)
+    return True
 
 
-def _initial_entry(subset: str, experiment_dir: Path, retrain_cfg: Config) -> dict:
-    comparison_path = experiment_dir / f"{subset}_all_models.json"
-    model_name = "xgboost"
-    metrics = None
-    if comparison_path.exists():
-        comparison = read_json(comparison_path)
-        models = comparison.get("models", {})
-        if models:
-            model_name = min(models, key=lambda key: models[key]["test_metrics"]["nasa_score"])
-            metrics = models[model_name]["test_metrics"]
-    return {
-        "model": model_name,
-        "version": str(retrain_cfg.get_nested("champion.initial_version", "v1.0.0")),
-        "metrics": metrics or {},
-        "model_path": _relative(resolve_path("models") / f"{subset}_{model_name}.{_suffix(model_name)}"),
-        "source": "baseline_comparison",
-    }
+def _next_version_for(registry: ModelRegistry, subset: str) -> str:
+    champion = registry.champion(subset)
+    if not champion or not champion.get("version"):
+        return "v1.1.0"
+    from .registry import _next_version
+    return _next_version(str(champion["version"]))
 
 
 def _persist(record: dict, retrain_cfg: Config, experiment_dir: Path, subset: str) -> None:
@@ -352,6 +416,76 @@ def _persist(record: dict, retrain_cfg: Config, experiment_dir: Path, subset: st
         history = history[-200:]
     write_json(history, history_path)
 
+
+
+def _write_versioned_challenger(
+    *,
+    subset: str,
+    version: str,
+    model_name: str,
+    model: Any,
+    prepared: dict,
+    evaluation: dict,
+    pipeline_cfg: dict,
+) -> dict:
+    """Persist an immutable version bundle for a challenger.
+
+    The bundle contains the model binary, conformal calibration artifact(s), and a
+    manifest that binds them to the same version and data contract.
+    """
+    root = resolve_path(pipeline_cfg.get("versions_dir", "artifacts/registry/versions"), create=True)
+    vdir = root / subset.upper() / version
+    vdir.mkdir(parents=True, exist_ok=False)
+
+    model_path = vdir / f"{subset.upper()}_{model_name}_{version}.{_suffix(model_name)}"
+    model.save(model_path)
+
+    # Calibrate on the same calibration set used for evaluation; persist as versioned artifact.
+    X_cal = np.asarray(prepared["X_calibration"])
+    y_cal = np.asarray(prepared["y_calibration"])
+    cal_pred = np.clip(model.predict(X_cal), 0.0, None)
+    conformal_artifacts: dict[str, str] = {}
+    for coverage in (0.90, 0.95):
+        calibrator = ConformalCalibrator(coverage=coverage).fit(y_cal, cal_pred)
+        key = f"{coverage:.2f}"
+        payload = {
+            "subset": subset,
+            "model": model_name,
+            "model_version": version,
+            "created_at": utc_now(),
+            "calibration_split": "engine_grouped_calibration_windows",
+            "calibration": calibrator.to_dict(),
+            "n_calibration_windows": int(calibrator.n_calibration),
+        }
+        path = vdir / f"conformal_{key}.json"
+        write_json(payload, path)
+        conformal_artifacts[key] = _relative(path)
+
+    summary = prepared.get("summary") or read_json(resolve_path("artifacts/experiments") / f"{subset}_preprocessing.json")
+    manifest = {
+        "version": version,
+        "subset": subset,
+        "model_name": model_name,
+        "model_path": _relative(model_path),
+        "calibration_path": conformal_artifacts["0.90"],
+        "conformal_artifacts": conformal_artifacts,
+        "feature_columns": list(summary.get("feature_columns", [])),
+        "sequence_length": int((summary.get("config") or {}).get("sequence_length") or prepared["X_calibration"].shape[1]),
+        "n_features": int(summary.get("n_features") or prepared["X_calibration"].shape[2]),
+        "scaler_path": _relative(summary.get("scaler_path")) if summary.get("scaler_path") else None,
+        "created_at": utc_now(),
+        "validation_gate_metrics": evaluation.get("metrics", {}),
+        "validation_coverage_90": evaluation.get("coverage"),
+        "notes": "Calibration computed from the promoted model on the engine-grouped calibration windows; same calibration unit as training-time conformal script.",
+    }
+    manifest_path = vdir / "manifest.json"
+    write_json(manifest, manifest_path)
+    return {
+        "manifest_path": _relative(manifest_path),
+        "model_path": _relative(model_path),
+        "calibration_artifacts": conformal_artifacts,
+        "version_dir": _relative(vdir),
+    }
 
 def _plot_comparison(champion: dict, challenger: dict, subset: str, figures_dir: Path) -> None:
     import matplotlib

@@ -68,6 +68,7 @@ def _configs(tmp_path: Path):
         "require_primary_improvement": True,
         "candidate_seed": 202,
         "candidate_artifact_dir": str(tmp_path / "models"),
+        "versions_dir": str(tmp_path / "registry" / "versions"),
         "figures_dir": str(tmp_path / "figures"),
         "history_path": str(tmp_path / "registry" / "history.json"),
         "approval_required": True,
@@ -120,18 +121,38 @@ def test_gates_accept_better_and_reject_worse_challenger():
     assert "mae_non_inferior" in failed["failed_gates"]
 
 
+def _write_manifest(tmp_path: Path, subset: str, version: str, model: str = "xgboost") -> Path:
+    vdir = tmp_path / "registry" / "versions" / subset / version
+    vdir.mkdir(parents=True, exist_ok=True)
+    model_path = vdir / f"{subset}_{model}_{version}.joblib"
+    model_path.write_text("dummy", encoding="utf-8")
+    cal_path = vdir / "conformal_0.90.json"
+    cal_path.write_text('{"model_version":"%s","model":"%s","calibration":{"coverage":0.9,"quantile":1.0,"n_calibration":10,"method":"abs_residual_split_conformal"}}' % (version, model), encoding="utf-8")
+    manifest = vdir / "manifest.json"
+    manifest.write_text(
+        '{"version":"%s","subset":"%s","model_name":"%s","model_path":"%s","calibration_path":"%s","feature_columns":["a"],"sequence_length":5,"n_features":1}'
+        % (version, subset, model, str(model_path).replace("\\", "/"), str(cal_path).replace("\\", "/")),
+        encoding="utf-8",
+    )
+    return manifest
+
+
 def test_registry_promotion_and_rollback(tmp_path):
     registry = ModelRegistry(tmp_path / "models.json")
+    m1 = _write_manifest(tmp_path, "FDTEST", "v1.0.0")
+    m2 = _write_manifest(tmp_path, "FDTEST", "v1.1.0")
+    m3 = _write_manifest(tmp_path, "FDTEST", "v1.2.0")
     registry.initialize(
         "FDTEST",
-        {"model": "xgboost", "version": "v1.0.0", "metrics": {"mae": 10.0}},
+        {"model": "xgboost", "version": "v1.0.0", "metrics": {"mae": 10.0}, "manifest_path": str(m1), "model_path": str(m1.parent / "FDTEST_xgboost_v1.0.0.joblib")},
     )
-    registry.promote("FDTEST", {"model": "xgboost", "metrics": {"mae": 9.0}})
-    registry.promote("FDTEST", {"model": "xgboost", "metrics": {"mae": 8.0}})
+    registry.promote("FDTEST", {"model": "xgboost", "version": "v1.1.0", "metrics": {"mae": 9.0}, "manifest_path": str(m2), "model_path": str(m2.parent / "FDTEST_xgboost_v1.1.0.joblib")})
+    registry.promote("FDTEST", {"model": "xgboost", "version": "v1.2.0", "metrics": {"mae": 8.0}, "manifest_path": str(m3), "model_path": str(m3.parent / "FDTEST_xgboost_v1.2.0.joblib")})
     assert registry.champion("FDTEST")["version"] == "v1.2.0"
     restored = rollback_to_previous(registry, "FDTEST")
     assert restored["version"] == "v1.1.0"
     assert registry.champion("FDTEST")["version"] == "v1.1.0"
+    assert "manifest_path" in registry.champion("FDTEST")
 
 
 def test_retraining_promotes_approved_challenger(tmp_path):
@@ -142,13 +163,15 @@ def test_retraining_promotes_approved_challenger(tmp_path):
             "official_test_unshifted": {"drift": {"batch_drift_detected": True}}
         }
     }
+    prepared = _prepared()
+    prepared["summary"] = {"feature_columns": ["a","b","c","d"], "config": {"sequence_length": 6}, "n_features": 4}
     record = run_retraining(
         "FDTEST",
         data_config=data_cfg,
         training_config=load_config("training"),
         retraining_config=retrain_cfg,
         approve=True,
-        prepared=_prepared(),
+        prepared=prepared,
         manifest=manifest,
         drift_summary=drift_summary,
         champion_model=_DummyModel(10),
@@ -159,6 +182,12 @@ def test_retraining_promotes_approved_challenger(tmp_path):
     assert record["gates"]["passed"]
     assert record["champion_version_after"] == "v1.1.0"
     assert Path(record["candidate_artifact"]).exists()
+    assert Path(record["manifest_path"]).exists()
+    # versioned manifest binds model + calibration
+    manifest_payload = __import__("json").loads(Path(record["manifest_path"]).read_text(encoding="utf-8"))
+    assert manifest_payload["version"] == "v1.1.0"
+    assert Path(manifest_payload["model_path"]).exists()
+    assert Path(manifest_payload["calibration_path"]).exists()
     history = Path(retrain_cfg.get_nested("pipeline.history_path"))
     assert history.exists()
 
@@ -179,3 +208,24 @@ def test_retraining_blocks_when_no_drift_alert(tmp_path):
     )
     assert record["decision"] == "blocked_by_trigger"
     assert record["action"] == "retained_champion"
+
+def test_retraining_cooldown_fails_closed_on_malformed_history(tmp_path):
+    data_cfg, retrain_cfg = _configs(tmp_path)
+    manifest = {"engine_ids": {"validation": list(range(16, 26))}}
+    # malformed timestamp should fail closed (block retraining)
+    history = tmp_path / "registry" / "history.json"
+    history.parent.mkdir(parents=True, exist_ok=True)
+    history.write_text('[{"subset":"FDTEST","created_at":"not-a-date"}]', encoding="utf-8")
+    record = run_retraining(
+        "FDTEST",
+        data_config=data_cfg,
+        training_config=load_config("training"),
+        retraining_config=retrain_cfg,
+        prepared=_prepared(),
+        manifest=manifest,
+        drift_summary={"scenarios": {"official_test_unshifted": {"drift": {"batch_drift_detected": True}}}},
+        champion_model=_DummyModel(10),
+        candidate_factory=lambda *args: _DummyModel(1),
+    )
+    assert record["decision"] == "blocked_by_trigger"
+    assert record["trigger"]["cooldown_ok"] is False

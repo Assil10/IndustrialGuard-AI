@@ -97,3 +97,20 @@ def test_drift_evaluate_endpoint(client):
     assert response.status_code == 200
     assert response.json()["summary"]["n_current_samples"] == 3
     assert response.json()["top_features"]
+
+def test_invalid_coverage_and_nonfinite_are_rejected(client):
+    import json as _json
+
+    prepared = load_prepared("FD001")
+    window = prepared["X_test"][0].astype(float).tolist()
+    bad_cov = client.post("/predict", json={"subset": "FD001", "windows": [window], "coverages": [1.5]})
+    assert bad_cov.status_code == 400
+    window[0][0] = float("nan")
+    bad_nan = client.post(
+        "/predict",
+        content=_json.dumps({"subset": "FD001", "windows": [window], "coverages": [0.9]}, allow_nan=True),
+        headers={"content-type": "application/json"},
+    )
+    assert bad_nan.status_code == 400
+    assert "non-finite" in bad_nan.json()["detail"]
+

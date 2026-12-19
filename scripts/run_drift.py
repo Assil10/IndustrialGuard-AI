@@ -51,9 +51,8 @@ def main() -> None:
 
     reference = summarize_windows(prepared["X_train"])
     current = summarize_windows(prepared["X_test"])
-    monitor = DriftMonitor(psi_threshold=0.20, pvalue_threshold=0.05).fit_reference(
-        reference, feature_names=names
-    )
+    mon_cfg = load_config("monitoring")
+    monitor = DriftMonitor.from_config(mon_cfg).fit_reference(reference, feature_names=names)
     baseline = monitor.evaluate(current, batch_name="official_test_unshifted")
 
     model = load_model(subset, args.model)
@@ -68,7 +67,9 @@ def main() -> None:
         model=model,
         calibrator=calibrator,
         monitor=monitor,
-        seed=42,
+        scenarios=tuple(mon_cfg.get_nested("simulation.scenarios", ["gaussian_noise", "mean_shift", "sensor_scale", "sensor_dropout", "mixed"])),
+        severities=tuple(mon_cfg.get_nested("simulation.severities", ["mild", "moderate", "severe"])),
+        seed=int(mon_cfg.get_nested("simulation.seed", 42)),
     )
 
     # Online error-based change detection: a stationary in-distribution error segment
@@ -106,7 +107,7 @@ def main() -> None:
                 "nasa_score": record["metrics"]["nasa_score"],
                 "coverage": record["conformal"]["empirical_coverage"],
                 "max_psi": record["drift"]["max_psi"],
-                "n_drifted_features": record["drift"]["n_drifted_features"],
+                "n_drifted_features": record["drift"].get("n_drifted_features", record["drift"].get("n_flagged")),
                 "mean_standardized_shift": record["drift"]["mean_standardized_shift"],
             }
         )

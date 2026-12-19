@@ -47,6 +47,21 @@ def test_drift_monitor_flags_injected_shift():
     assert report["summary"]["n_drifted_features"] == 3
     assert list(report["features"]["feature"]) == ["a", "b", "c"]
 
+def test_min_alerting_features_controls_batch_alert():
+    rng = np.random.default_rng(9)
+    reference = rng.normal(size=(800, 3))
+    # shift only one feature mildly
+    current = reference[:300].copy()
+    current[:, 0] = current[:, 0] + 2.0
+    monitor = DriftMonitor(psi_threshold=0.2, ks_alpha=0.05, min_alerting_features=2).fit_reference(reference, ["a", "b", "c"])
+    report = monitor.evaluate(current, batch_name="partial")
+    assert report["summary"]["n_flagged"] >= 1
+    assert report["summary"]["batch_drift_detected"] is False
+    monitor2 = DriftMonitor(psi_threshold=0.2, ks_alpha=0.05, min_alerting_features=1).fit_reference(reference, ["a", "b", "c"])
+    report2 = monitor2.evaluate(current, batch_name="partial")
+    assert report2["summary"]["batch_drift_detected"] is True
+
+
 
 def test_apply_shift_is_seeded_and_leaves_settings_untouched():
     windows = np.zeros((4, 6, 5), dtype="float32")

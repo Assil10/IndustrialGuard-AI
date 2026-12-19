@@ -97,6 +97,8 @@ class TorchSequenceModel(RULModel):
             "created_at": utc_now(),
         }
         self.device = self._resolve_device(device)
+        # Seed before model initialization so weight draws are reproducible.
+        set_seed(int(seed))
         self.net = _RecurrentNet(
             input_size=int(input_size),
             hidden_size=int(hidden_size),
@@ -105,7 +107,6 @@ class TorchSequenceModel(RULModel):
             cell_type=self.name,
         ).to(self.device)
         self.history: dict[str, list[float]] = {"train_loss": [], "val_loss": []}
-        set_seed(int(seed))
 
     @staticmethod
     def _resolve_device(device: str) -> torch.device:
@@ -130,7 +131,7 @@ class TorchSequenceModel(RULModel):
         checkpoint_path: str | Path | None = None,
         tensorboard_dir: str | Path | None = None,
     ) -> dict:
-        """Train with Adam + MSE, early stopping on validation loss."""
+        """Train with AdamW + MSE, early stopping on validation loss."""
         train_dataset = SequenceDataset(X_train, y_train)
         val_dataset = SequenceDataset(X_val, y_val) if X_val is not None and y_val is not None else None
         num_workers = 0

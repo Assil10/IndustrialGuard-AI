@@ -15,17 +15,31 @@ import pandas as pd
 
 
 def _finite_sample_quantile(scores: np.ndarray, coverage: float) -> float:
-    """Return the conformal quantile with the ``ceil((n+1)(1-alpha))`` correction."""
-    if not 0 < coverage < 1:
+    """Return the split-conformal quantile with finite-sample correction.
+
+    For n calibration scores and target coverage ``1-alpha``, split conformal uses
+    the order statistic ``k = ceil((n+1)(1-alpha))`` (1-indexed). This gives the
+    standard finite-sample marginal coverage guarantee under exchangeability.
+
+    Edge case: when ``k > n`` (for example n=4, coverage=0.90 => k=5), there is no
+    finite empirical order statistic large enough to guarantee coverage, so the
+    correct quantile is ``+inf``. Returning the maximum score would silently
+    under-cover.
+    """
+    if not 0 < float(coverage) < 1:
         raise ValueError("coverage must be in (0, 1)")
     scores = np.asarray(scores, dtype="float64")
     scores = scores[np.isfinite(scores)]
     if scores.size == 0:
         raise ValueError("No finite calibration scores")
-    # Split conformal uses the ceil((n+1)*(1-alpha)) order statistic. Since
-    # 1-alpha is the requested coverage, index by ``coverage`` directly.
-    k = int(math.ceil((scores.size + 1) * float(coverage)))
-    k = min(max(k, 1), scores.size)
+
+    # Coverage is 1-alpha, so the conformal rank is ceil((n+1)*coverage).
+    n = int(scores.size)
+    k = int(math.ceil((n + 1) * float(coverage)))
+    if k <= 0:
+        return float(np.sort(scores)[0])
+    if k > n:
+        return float("inf")
     return float(np.sort(scores)[k - 1])
 
 
@@ -34,6 +48,10 @@ class ConformalCalibrator:
 
     Lower and upper bounds are symmetric around the point prediction. Bounds are
     clipped at zero because RUL cannot be negative.
+
+    The calibrator is a pure statistical object: it does not know which model
+    produced the predictions. Callers must persist/load it together with the
+    model version that generated ``yhat_calibration``.
     """
 
     def __init__(self, *, coverage: float = 0.90, clip_lower_at_zero: bool = True):

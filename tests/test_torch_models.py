@@ -46,3 +46,22 @@ def test_recurrent_model_fit_predict_save_load(tmp_path, name):
 def test_invalid_device_name_uses_cpu():
     model = TorchSequenceModel(name="lstm", input_size=2, hidden_size=4, device="cpu")
     assert str(model.device) == "cpu"
+
+
+def _first_weight(model: TorchSequenceModel) -> np.ndarray:
+    for param in model.net.parameters():
+        return param.detach().cpu().numpy().copy()
+    raise AssertionError("no parameters")
+
+
+def test_same_seed_produces_reproducible_initial_weights():
+    a = TorchSequenceModel(name="lstm", input_size=3, hidden_size=8, num_layers=1, seed=123, device="cpu")
+    b = TorchSequenceModel(name="lstm", input_size=3, hidden_size=8, num_layers=1, seed=123, device="cpu")
+    assert np.allclose(_first_weight(a), _first_weight(b))
+
+
+def test_different_seeds_produce_different_initial_weights():
+    a = TorchSequenceModel(name="lstm", input_size=3, hidden_size=8, num_layers=1, seed=1, device="cpu")
+    b = TorchSequenceModel(name="lstm", input_size=3, hidden_size=8, num_layers=1, seed=2, device="cpu")
+    assert not np.allclose(_first_weight(a), _first_weight(b))
+

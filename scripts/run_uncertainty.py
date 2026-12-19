@@ -16,7 +16,7 @@ import pandas as pd  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from industrialguard.config import load_config  # noqa: E402
+from industrialguard.config import load_config, resolve_path  # noqa: E402
 from industrialguard.data.pipeline import load_prepared  # noqa: E402
 from industrialguard.logging_utils import setup_logging  # noqa: E402
 from industrialguard.models.registry import load_model  # noqa: E402
@@ -29,6 +29,7 @@ from industrialguard.uncertainty.conformal import (  # noqa: E402
 )
 from industrialguard.uncertainty.ensembles import DeepEnsemble  # noqa: E402
 from industrialguard.utils.io import utc_now, write_dataframe, write_json  # noqa: E402
+from industrialguard.retraining.registry import ModelRegistry  # noqa: E402
 
 logger = setup_logging("industrialguard.uncertainty")
 
@@ -39,7 +40,15 @@ def main() -> None:
     parser.add_argument("--model", default="xgboost")
     parser.add_argument("--coverages", nargs="+", type=float, default=[0.90, 0.95])
     parser.add_argument("--ensemble", action="store_true")
+    parser.add_argument("--model-version", default=None, help="Version label to bind calibration artifacts to (defaults to champion registry version when available).")
     args = parser.parse_args()
+
+    if args.model_version is None:
+        champion = ModelRegistry().champion(args.subset.upper())
+        if champion and str(champion.get("model", "")).lower() in {"xgb", "xgboost", args.model.lower()}:
+            args.model_version = str(champion.get("version", "unknown"))
+    else:
+        args.model_version = str(args.model_version)
 
     data_cfg = load_config("data")
     unc_cfg = load_config("uncertainty")
@@ -114,17 +123,40 @@ def main() -> None:
     payload = {
         "subset": subset,
         "base_model": args.model,
+        "model_version": args.model_version,
         "created_at": utc_now(),
-        "calibration_split": "engine-grouped, disjoint from training and test",
-        "test_split": "official C-MAPSS test engines",
+        "calibration_split": "engine_grouped_calibration_windows",
+        "calibration_protocol_note": (
+            "Calibration uses all windows from calibration-split engines (same as existing FD001 artifacts). "
+            "This is leakage-safe by engine grouping but not exchangeable with one-final-window-per-engine test deployment; "
+            "coverage is reported as an empirical diagnostic under this protocol."
+        ),
+        "test_split": "official NASA C-MAPSS test windows (last window per engine)",
         "results": results,
         "assumptions": [
-            "Calibration and test residuals are exchangeable for marginal coverage.",
+            "Calibration and test residuals are exchangeable for marginal coverage under the stated calibration protocol.",
             "Coverage is marginal, not conditional on engine or operating condition.",
             "No coverage guarantee is claimed under arbitrary distribution shift.",
         ],
     }
     write_json(payload, experiment_dir / f"{subset}_conformal.json")
+
+    # Also persist as a version-bound calibration artifact when a model version is known.
+    if args.model_version:
+        vdir = resolve_path("artifacts/registry/versions") / subset / str(args.model_version)
+        vdir.mkdir(parents=True, exist_ok=True)
+        for key, result in results.items():
+            versioned = {
+                "subset": subset,
+                "model": args.model,
+                "model_version": str(args.model_version),
+                "created_at": utc_now(),
+                "calibration_split": payload["calibration_split"],
+                "calibration_protocol_note": payload["calibration_protocol_note"],
+                "calibration": result["calibration"],
+            }
+            write_json(versioned, vdir / f"conformal_{key}.json")
+
     _plot_intervals(interval_frame, subset, args.coverages, figures_dir)
     _plot_coverage_width(results, subset, figures_dir)
 

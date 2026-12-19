@@ -8,11 +8,13 @@ python scripts/run_retraining.py --subset FD001 --approve
 
 ## Data contract
 
-- **Champion:** the baseline XGBoost model selected from `FD001_all_models.json` and
-  registered as `v1.0.0`.
+- **Champion:** the baseline XGBoost model selected from validation metrics in
+  `FD001_all_models.json` (never from the official test set) and registered as `v1.0.0`.
+  The historical v1.0.0 binary was overwritten before versioned manifests existed; no
+  v1.0.0 binary or manifest is fabricated. The active versioned champion is `v1.1.0`.
 - **Newly labeled data (simulated):** 5 validation engines (898 windows) deterministically
   selected with seed 42. These engines are used only to fit the challenger.
-- **Gate set:** the remaining 8 validation engines (2,374 windows), used by neither
+- **Gate set:** the remaining 15 validation engines (2,374 windows), used by neither
   champion nor challenger for fitting.
 - **Conformal calibration:** the 2,388 calibration windows, disjoint from both training
   sets and from the gate set. Coverage is refit independently for each candidate.
@@ -42,8 +44,9 @@ All validation gates passed:
 With explicit operator approval (`--approve`), the challenger was promoted to
 **v1.1.0**. Without that flag, the same gate result would remain `pending_approval`.
 A gate failure leaves the champion unchanged, logs the failed candidate, and records
-`rollback_on_gate_failure`; `rollback_to_previous()` can restore an earlier promotion
-from the registry log and is covered by unit tests.
+`rollback_on_gate_failure`; `rollback_to_previous()` restores the registry pointer to
+an earlier promotion when a valid manifest/binary exists and is covered by unit tests.
+Because no v1.0.0 binary was persisted, a true binary rollback to v1.0.0 is unavailable.
 
 ## Guardrails
 

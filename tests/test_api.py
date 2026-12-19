@@ -46,6 +46,7 @@ def test_health_and_model_info(client):
     assert info.status_code == 200
     assert info.json()["input_shape"] == [30, 18]
     assert info.json()["version"] == "v1.1.0"
+    assert info.json()["manifest_path"] == "artifacts/registry/versions/FD001/v1.1.0/manifest.json"
 
 
 def test_predict_returns_point_and_interval_estimates(client):

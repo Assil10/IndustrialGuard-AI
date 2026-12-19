@@ -13,8 +13,13 @@ python scripts/run_drift.py --subset FD001 --model xgboost
   36 monitoring features.
 - **Feature tests:** two-sample Kolmogorov-Smirnov statistics with
   Benjamini-Hochberg FDR correction, Population Stability Index (PSI, bins learned from
-  the reference), standardized mean shifts, and std ratios. A feature is flagged when
-  adjusted `p < 0.05` with KS statistic at least 0.10, or PSI at least 0.20.
+  the reference), standardized mean shifts, and std ratios. Thresholds are loaded from
+  `configs/monitoring.yaml`; a feature is flagged when any configured signal fires:
+  adjusted KS `p < 0.05`, PSI >= 0.20, absolute standardized mean shift >= 0.25, or
+  absolute std-ratio change >= 0.25. Wasserstein distance is computed when SciPy is
+  available but is disabled as an alert signal by default. A batch alert requires
+  `min_alerting_features` (default 1). The tables below are historical results produced
+  before this config alignment and are retained without recalculation.
 - **Shift simulation:** operating settings are held fixed; only standardized sensor
   channels are perturbed with seeded Gaussian noise, mean shifts, scaling, dropout, or
   a mixture. Mild / moderate / severe correspond to scale factors 0.25 / 0.60 / 1.20.

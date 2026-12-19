@@ -141,7 +141,7 @@ XGBoost achieves the strongest NASA score in this run, while GRU achieves the lo
 | 90% | 0.970 | 55.825 cycles |
 | 95% | 0.980 | 66.568 cycles |
 
-These intervals were conservative on the held-out calibration split. They are benchmark diagnostics, not guarantees for live industrial systems.
+These intervals were conservative on the held-out calibration split. They are benchmark diagnostics, not guarantees for live industrial systems. The API loads version-bound calibrators from `artifacts/registry/versions/FD001/v1.1.0/` so inference cannot silently pair a new model with old quantiles.
 
 ### Drift and retraining
 
@@ -162,12 +162,17 @@ These intervals were conservative on the held-out calibration split. They are be
 ```text
 IndustrialGuard-AI/
 ├── configs/                        # YAML experiment and runtime configuration
+│   └── monitoring.yaml             # Drift thresholds and simulation scenarios
 ├── dashboard/
 │   └── app.py                      # Streamlit dashboard entrypoint
 ├── data/
 │   ├── README.md                   # Dataset source and attribution
 │   ├── external/                   # C-MAPSS subset metadata (raw data gitignored)
 │   └── processed/                  # Generated preprocessing artifacts (gitignored)
+├── artifacts/
+│   ├── experiments/                # Committed JSON result summaries
+│   ├── registry/                   # Champion registry, version manifests, calibration
+│   └── runtime/                    # Local runtime state (gitignored)
 ├── docs/
 │   ├── assets/                     # README images and selected result figures
 │   ├── API.md                      # FastAPI endpoint reference
@@ -182,6 +187,8 @@ IndustrialGuard-AI/
 │   ├── RESEARCH_REPORT.md          # Full experiment report and limitations
 │   ├── RETRAINING.md               # Retraining workflow and gates
 │   └── UNCERTAINTY.md              # Conformal prediction notes
+├── experiments/
+│   └── run_experiments.py          # Reproducible local workflow wrapper
 ├── models/                         # Trained model binaries (gitignored)
 ├── notebooks/                      # Exploratory notebooks
 ├── reports/
@@ -251,6 +258,8 @@ Common shortcuts are also available through the [`Makefile`](Makefile):
 make help
 make install
 make test
+make experiments SUBSET=FD001
+make smoke
 ```
 
 ## Run the experiments

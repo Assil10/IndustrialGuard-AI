@@ -38,6 +38,12 @@ incorrect timestep counts, or unsupported coverage levels return HTTP 400. The A
 not cap predictions at the RUL label cap of 125; it only clips negative values by
 default, preserving the raw regression output for audit.
 
+The service resolves the registered champion manifest first, then loads the model and the
+conformal artifacts bound to that exact version. `/model/info` reports the resolved
+`version` and `manifest_path`; if a manifest is unavailable it falls back to the
+legacy unversioned artifacts and marks the version accordingly. Calibration artifacts
+with a mismatched `model_version` are rejected at startup rather than silently mixed.
+
 ## Verified smoke response
 
 `python scripts/smoke_api.py` exercised every endpoint with three real FD001 test

@@ -16,7 +16,7 @@ import pandas as pd  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from industrialguard.config import load_config  # noqa: E402
+from industrialguard.config import load_config, resolve_path  # noqa: E402
 from industrialguard.data.pipeline import load_prepared  # noqa: E402
 from industrialguard.logging_utils import setup_logging  # noqa: E402
 from industrialguard.models.registry import load_model  # noqa: E402
@@ -26,6 +26,7 @@ from industrialguard.monitoring.simulation import (  # noqa: E402
     run_adwin_on_errors,
     simulate_scenarios,
 )
+from industrialguard.retraining.registry import ModelRegistry, load_manifest  # noqa: E402
 from industrialguard.uncertainty.conformal import ConformalCalibrator  # noqa: E402
 from industrialguard.utils.io import read_json, utc_now, write_dataframe, write_json  # noqa: E402
 
@@ -56,10 +57,24 @@ def main() -> None:
     baseline = monitor.evaluate(current, batch_name="official_test_unshifted")
 
     model = load_model(subset, args.model)
-    conformal_path = experiment_dir / f"{subset}_conformal.json"
-    conformal_payload = read_json(conformal_path)
     key = f"{args.nominal_coverage:.2f}"
-    calibrator = ConformalCalibrator.from_dict(conformal_payload["results"][key]["calibration"])
+    champion = ModelRegistry(resolve_path("artifacts/registry/models.json")).champion(subset) or {}
+    manifest_ref = champion.get("manifest_path")
+    if manifest_ref:
+        manifest = load_manifest(resolve_path(manifest_ref), subset=subset)
+        artifact_ref = (manifest.get("conformal_artifacts") or {}).get(key) or manifest.get("calibration_path")
+        calibration_payload = read_json(resolve_path(artifact_ref))
+        calibration = calibration_payload.get("calibration")
+        if not calibration:
+            raise ValueError(f"Conformal artifact has no calibration payload: {artifact_ref}")
+        if str(calibration_payload.get("model_version", manifest["version"])) != str(manifest["version"]):
+            raise ValueError(f"Calibration/model version mismatch for {artifact_ref}")
+        calibration_source = str(artifact_ref)
+    else:
+        calibration_payload = read_json(experiment_dir / f"{subset}_conformal.json")
+        calibration = calibration_payload["results"][key]["calibration"]
+        calibration_source = f"artifacts/experiments/{subset}_conformal.json (legacy, unversioned)"
+    calibrator = ConformalCalibrator.from_dict(calibration)
 
     scenarios, feature_rows = simulate_scenarios(
         clean_windows=prepared["X_test"],
@@ -127,6 +142,8 @@ def main() -> None:
     payload = {
         "subset": subset,
         "base_model": args.model,
+        "model_version": str(champion.get("version", "legacy")),
+        "calibration_source": calibration_source,
         "created_at": utc_now(),
         "reference": "training-engine windows only",
         "monitored": "official test windows plus controlled synthetic shifts",

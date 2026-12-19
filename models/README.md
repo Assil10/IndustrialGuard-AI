@@ -14,7 +14,11 @@ large binary objects. To rebuild weights, run:
 
 ```powershell
 python scripts/train_models.py --subset FD001
-python experiments/run_experiments.py
+python experiments/run_experiments.py --subset FD001
 ```
+
+Versioned manifests under `artifacts/registry/versions/<subset>/<version>/` bind each
+model to its conformal calibration artifacts. Model binaries remain local and gitignored;
+the manifest records their project-relative paths.
 
 Never place API keys or credentials in this directory.

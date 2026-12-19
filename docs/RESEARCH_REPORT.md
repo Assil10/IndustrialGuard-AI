@@ -66,8 +66,10 @@ late). Lower is better for MAE/RMSE/NASA.
 | LSTM | 11.489 | 15.776 | 6.744 | +3.020 | 0.845 |
 | GRU | 10.576 | 14.256 | 3.647 | +1.794 | 0.873 |
 
-**Observation (FD001):** XGBoost has the best NASA score and MAE; GRU is close on NASA and
-has the smallest absolute bias. Deep models were trained as compact baselines
+**Observation (FD001):** XGBoost has the best NASA score (3.024), while GRU has the
+lowest MAE (10.576) and smallest absolute bias (+1.794). XGBoost remains the selected
+champion under the NASA score. Historical metrics are retained without recalculation.
+Deep models were trained as compact baselines
 (checkpointed, seeded) rather than heavily tuned production models.
 
 ### FD002–FD004 — baseline comparison (RF/XGBoost)

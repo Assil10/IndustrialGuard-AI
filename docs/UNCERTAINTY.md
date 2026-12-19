@@ -9,7 +9,7 @@ python scripts/run_uncertainty.py --subset FD001 --model xgboost --ensemble
 ## Split conformal prediction
 
 The conformal calibrator uses absolute residuals on the engine-grouped calibration split
-(13 engines, 2,388 windows), which is disjoint from training and official test engines.
+(15 engines, 2,388 windows), which is disjoint from training and official test engines.
 For requested coverage `1 - alpha`, the interval half-width is the
 `ceil((n + 1) * (1 - alpha))` order statistic of calibration residuals. Intervals are
 symmetric around the point prediction and clipped at zero RUL.
@@ -56,7 +56,11 @@ It is reported only as a complementary diagnostic.
 
 ## Artifacts
 
-- `artifacts/experiments/FD001_conformal.json` — calibration quantiles, coverage, widths.
+- `artifacts/experiments/FD001_conformal.json` — historical calibration quantiles, coverage, widths.
+- `artifacts/registry/versions/FD001/v1.1.0/conformal_0.90.json` and `conformal_0.95.json` —
+  version-bound calibration recomputed from the active v1.1.0 model and the same 2,388
+  windows; the API and drift script load these to prevent model/calibrator version drift.
+  The historical table above is retained as the original experiment result.
 - `artifacts/experiments/FD001_conformal_intervals.csv` — per-engine intervals.
 - `artifacts/experiments/FD001_coverage_by_engine_0.90.csv`, `..._0.95.csv`.
 - `artifacts/experiments/FD001_coverage_by_condition_0.90.csv`, `..._0.95.csv`.

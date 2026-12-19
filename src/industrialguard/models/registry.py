@@ -48,10 +48,20 @@ def load_model_from_path(path: str | Path, *, model_name: str | None = None):
 def load_model(subset: str, name: str):
     """Load a locally trained model by subset and name.
 
-    Legacy loader used by older scripts. Prefer loading via a version manifest.
+    Prefers the active champion manifest when it matches the requested model.
+    Falls back to legacy `models/{subset}_{name}.{ext}` path for compatibility.
     """
     subset = subset.upper()
     key = canonical_name(name)
+    # Prefer versioned champion manifest when it matches.
+    try:
+        from ..retraining.registry import ModelRegistry, load_manifest as load_version_manifest
+        champ = ModelRegistry(resolve_path("artifacts/registry/models.json")).champion(subset)
+        if champ and canonical_name(str(champ.get("model", ""))) == key and champ.get("manifest_path"):
+            manifest = load_version_manifest(resolve_path(champ["manifest_path"]), subset=subset)
+            return load_manifest_model(manifest)
+    except Exception:
+        pass
     path = resolve_path("models") / f"{subset}_{key}.{_suffix(key)}"
     return load_model_from_path(path, model_name=key)
 

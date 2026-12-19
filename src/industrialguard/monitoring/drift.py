@@ -6,6 +6,7 @@ compared with that frozen reference using:
 - two-sample Kolmogorov-Smirnov tests with Benjamini-Hochberg FDR correction;
 - Population Stability Index (PSI), a threshold-based effect-size measure;
 - standardized mean shifts and standard-deviation ratios.
+- optional Wasserstein distance when SciPy is available.
 
 These are marginal feature tests. They do not model correlations between sensors and do
 not by themselves establish that predictive performance has degraded.
@@ -69,9 +70,7 @@ def population_stability_index(
     if edges.size < 2:
         return 0.0
     # Expand outermost edges so every finite observation falls inside a bin.
-    edges = np.concatenate(
-        [[-np.inf], edges[1:-1], [np.inf]]
-    ) if edges.size > 2 else np.array([-np.inf, np.inf])
+    edges = np.concatenate([[-np.inf], edges[1:-1], [np.inf]]) if edges.size > 2 else np.array([-np.inf, np.inf])
 
     ref_counts = np.histogram(ref, bins=edges)[0].astype("float64")
     cur_counts = np.histogram(cur, bins=edges)[0].astype("float64")
@@ -80,23 +79,55 @@ def population_stability_index(
     return float(np.sum((cur_pct - ref_pct) * np.log(cur_pct / ref_pct)))
 
 
+def _safe_wasserstein(reference: np.ndarray, current: np.ndarray) -> float:
+    try:
+        from scipy.stats import wasserstein_distance
+
+        return float(wasserstein_distance(reference, current))
+    except Exception:
+        return float("nan")
+
+
 class DriftMonitor:
-    """Compare monitored feature batches against a frozen training reference."""
+    """Compare new batches to a frozen training reference.
+
+    Thresholds are config-driven. A feature is flagged when at least one configured
+    effect-size/statistical signal crosses its configured threshold. A batch alert is
+    raised when the number of flagged features reaches ``min_alerting_features``.
+    """
 
     def __init__(
         self,
         *,
         psi_threshold: float = 0.20,
-        pvalue_threshold: float = 0.05,
-        standardized_mean_threshold: float = 0.10,
+        ks_alpha: float = 0.05,
+        std_ratio_threshold: float = 0.25,
+        standardized_mean_threshold: float = 0.25,
+        wasserstein_threshold: float | None = None,
         psi_bins: int = 10,
+        min_alerting_features: int = 1,
     ):
         self.psi_threshold = float(psi_threshold)
-        self.pvalue_threshold = float(pvalue_threshold)
-        self.std_mean_threshold = float(standardized_mean_threshold)
+        self.ks_alpha = float(ks_alpha)
+        self.std_ratio_threshold = float(std_ratio_threshold)
+        self.standardized_mean_threshold = float(standardized_mean_threshold)
+        self.wasserstein_threshold = None if wasserstein_threshold is None else float(wasserstein_threshold)
         self.psi_bins = int(psi_bins)
+        self.min_alerting_features = max(1, int(min_alerting_features))
         self.reference: np.ndarray | None = None
-        self.feature_names: list[str] | None = None
+        self.feature_names: list[str] = []
+
+    @classmethod
+    def from_config(cls, config) -> "DriftMonitor":
+        return cls(
+            psi_threshold=float(config.get_nested("drift.psi.threshold", 0.20)),
+            ks_alpha=float(config.get_nested("drift.ks.alpha", 0.05)),
+            std_ratio_threshold=float(config.get_nested("drift.thresholds.std_ratio_alert", config.get_nested("drift.thresholds.std_ratio_warn", 0.25))),
+            standardized_mean_threshold=float(config.get_nested("drift.thresholds.standardized_mean", 0.25)),
+            wasserstein_threshold=config.get_nested("drift.thresholds.wasserstein_alert", config.get_nested("drift.thresholds.wasserstein_warn", None)),
+            psi_bins=int(config.get_nested("drift.psi.bins", 10)),
+            min_alerting_features=int(config.get_nested("drift.min_alerting_features", 1)),
+        )
 
     def fit_reference(self, features: np.ndarray, feature_names: Sequence[str] | None = None) -> "DriftMonitor":
         """Freeze the reference sample (training engines only)."""
@@ -137,28 +168,45 @@ class DriftMonitor:
             ref_col = self.reference[:, index]
             cur_col = values[:, index]
             ref_std = float(ref_col.std(ddof=0)) or 1.0
-            standardized_shift = float(abs(cur_col.mean() - ref_col.mean()) / ref_std)
-            psi = population_stability_index(
-                ref_col, cur_col, bins=self.psi_bins
+            standardized_shift = float((cur_col.mean() - ref_col.mean()) / ref_std)
+            std_ratio_change = float((cur_col.std(ddof=0) - ref_col.std(ddof=0)) / ref_std)
+            psi = population_stability_index(ref_col, cur_col, bins=self.psi_bins)
+            wasserstein = _safe_wasserstein(ref_col, cur_col)
+
+            ks_flag = bool(np.isfinite(adjusted_p[index]) and adjusted_p[index] < self.ks_alpha)
+            psi_flag = bool(np.isfinite(psi) and psi >= self.psi_threshold)
+            mean_flag = bool(np.isfinite(standardized_shift) and abs(standardized_shift) >= self.standardized_mean_threshold)
+            std_flag = bool(np.isfinite(std_ratio_change) and abs(std_ratio_change) >= self.std_ratio_threshold)
+            wasserstein_flag = bool(
+                self.wasserstein_threshold is not None
+                and np.isfinite(wasserstein)
+                and wasserstein >= float(self.wasserstein_threshold)
             )
-            significant = bool(
-                adjusted_p[index] < self.pvalue_threshold
-                and stats[index] >= 0.10
-            )
-            flagged = bool(significant or psi >= self.psi_threshold)
+            flagged = bool(ks_flag or psi_flag or mean_flag or std_flag or wasserstein_flag)
+
             rows.append(
                 {
                     "feature": name,
                     "batch": batch_name,
-                    "ks_statistic": stats[index],
-                    "ks_pvalue": raw_p[index],
+                    "ks_statistic": float(stats[index]),
+                    "ks_pvalue": float(raw_p[index]),
                     "ks_pvalue_adjusted": float(adjusted_p[index]),
-                    "psi": psi,
+                    "psi": float(psi),
+                    "wasserstein": float(wasserstein) if np.isfinite(wasserstein) else None,
                     "reference_mean": float(ref_col.mean()),
                     "current_mean": float(cur_col.mean()),
-                    "standardized_mean_shift": standardized_shift,
-                    "std_ratio": float(cur_col.std(ddof=0) / ref_std),
+                    "mean_shift": float(cur_col.mean() - ref_col.mean()),
+                    "standardized_mean_shift": float(standardized_shift),
+                    "std_reference": float(ref_col.std(ddof=0)),
+                    "std_current": float(cur_col.std(ddof=0)),
+                    "std_ratio_change": float(std_ratio_change),
+                    "ks_flag": ks_flag,
+                    "psi_flag": psi_flag,
+                    "mean_shift_flag": mean_flag,
+                    "std_ratio_flag": std_flag,
+                    "wasserstein_flag": wasserstein_flag,
                     "drift_flag": flagged,
+                    "flagged": flagged,  # compatibility alias
                 }
             )
 
@@ -166,21 +214,34 @@ class DriftMonitor:
         n_flagged = int(frame["drift_flag"].sum())
         summary = {
             "batch": batch_name,
+            "batch_name": batch_name,
+            "n_reference": int(len(self.reference)),
+            "n_current": int(len(values)),
             "n_reference_samples": int(len(self.reference)),
             "n_current_samples": int(len(values)),
             "n_features": int(values.shape[1]),
             "n_drifted_features": n_flagged,
-            "drifted_fraction": float(n_flagged / len(frame)),
-            "max_psi": float(frame["psi"].max()),
-            "mean_psi": float(frame["psi"].mean()),
-            "min_adjusted_pvalue": float(frame["ks_pvalue_adjusted"].min()),
-            "max_ks_statistic": float(frame["ks_statistic"].max()),
-            "mean_standardized_shift": float(frame["standardized_mean_shift"].mean()),
-            "batch_drift_detected": bool(n_flagged > 0),
+            "n_flagged": n_flagged,
+            "drifted_fraction": float(n_flagged / len(frame)) if len(frame) else 0.0,
+            "max_psi": float(frame["psi"].max()) if not frame.empty else 0.0,
+            "mean_psi": float(frame["psi"].mean()) if not frame.empty else 0.0,
+            "min_adjusted_pvalue": float(frame["ks_pvalue_adjusted"].min()) if not frame.empty else 1.0,
+            "max_ks_statistic": float(frame["ks_statistic"].max()) if not frame.empty else 0.0,
+            "mean_standardized_shift": float(frame["standardized_mean_shift"].abs().mean()) if not frame.empty else 0.0,
+            "batch_drift_detected": bool(n_flagged >= self.min_alerting_features),
+            "psi_threshold": self.psi_threshold,
+            "ks_alpha": self.ks_alpha,
+            "std_ratio_threshold": self.std_ratio_threshold,
+            "standardized_mean_threshold": self.standardized_mean_threshold,
+            "wasserstein_threshold": self.wasserstein_threshold,
+            "min_alerting_features": int(self.min_alerting_features),
             "thresholds": {
                 "psi": self.psi_threshold,
-                "pvalue": self.pvalue_threshold,
-                "standardized_mean_shift_for_significance": self.std_mean_threshold,
+                "pvalue": self.ks_alpha,
+                "std_ratio": self.std_ratio_threshold,
+                "standardized_mean_shift": self.standardized_mean_threshold,
+                "wasserstein": self.wasserstein_threshold,
+                "min_alerting_features": int(self.min_alerting_features),
             },
             "caveat": "Marginal feature drift; not a claim about predictive degradation.",
         }
